@@ -1,0 +1,19 @@
+# eeg4ai
+
+> Fast, Python-exact EEG cleaning and analysis as one Rust binary. Input: EDF/BDF, BrainVision (.vhdr/.eeg) or CSV/TSV/TXT. Output: Parquet + CSV tables, SVG figures, an HTML dashboard and manifest.json. Cleaning (PyPREP + AutoReject), sleep staging (YASA), heartbeat-evoked potentials with patient-specific cardiac-field removal, band power, HRV and brain-heart coupling, matching MNE/YASA/PyPREP/AutoReject to round-off.
+
+## Docs
+
+- [AGENTS.md](AGENTS.md): which command for which task, inputs, output layout, manifest, reading results
+- [README.md](README.md): overview, figures, quick start
+- [RESEARCH_FEATURES.md](RESEARCH_FEATURES.md): every feature table and column, with units
+- [docs/REFERENCE.md](docs/REFERENCE.md): all CLI options and output files
+- [VALIDATION.md](VALIDATION.md): equivalence with the Python reference
+
+## Quick commands
+
+- `eeg4ai inspect DIR --json`
+- `eeg4ai recordings DIR -o OUT --csv`
+- `eeg4ai run DIR -o OUT --stage N3,R,W --csv`
+- `eeg4ai cohort -o OUT`
+- Results index: `OUT/manifest.json`

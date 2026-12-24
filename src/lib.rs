@@ -1,0 +1,23 @@
+//! eeg4ai: fast, Python-exact EEG cleaning, sleep staging, heartbeat-evoked potentials and feature extraction.
+pub mod channels;
+pub mod clean;
+pub mod dashboard;
+pub mod discovery;
+pub mod dsp;
+pub mod edf;
+pub mod formats;
+pub mod features;
+pub mod figures;
+pub mod hep;
+pub mod ica;
+pub mod logging;
+pub mod npy;
+pub mod output;
+pub mod pipeline;
+pub mod raw;
+pub mod recordings;
+pub mod research;
+pub mod stages;
+pub mod tools;
+pub mod tracker;
+pub mod yasa;

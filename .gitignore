@@ -1,0 +1,6 @@
+/target
+*.parquet.tmp
+eeg4ai_output/
+__pycache__/
+*.pyc
+.DS_Store

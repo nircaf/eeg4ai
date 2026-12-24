@@ -1,0 +1,390 @@
+#[global_allocator]
+static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
+use anyhow::Result;
+use clap::{Parser, Subcommand};
+use eeg4ai::{dashboard, discovery::VALID_SLEEP_STAGES, pipeline};
+use std::path::PathBuf;
+
+/// eeg4ai: EEG cleaning, sleep staging, HEP and features. EDF / BrainVision / text in; Parquet, CSV, figures and a dashboard out.
+/// (HEP_parquet_generation.py + edf_cleaning.py + 6_hep_group_comparison.py).
+#[derive(Parser)]
+#[command(name = "eeg4ai", version)]
+struct Cli {
+    /// Cap the worker threads used for the parallel DSP (default: all cores). Useful on shared servers.
+    #[arg(long, global = true)]
+    threads: Option<usize>,
+    /// Sampling rate (Hz) of text inputs (.csv/.tsv/.txt) that have neither a time column nor a
+    /// `# sfreq = ...` line.
+    #[arg(long, global = true)]
+    sfreq: Option<f64>,
+    /// Unit of text inputs without a `# unit = ...` line: V, mV, uV or nV.
+    #[arg(long, global = true, default_value = "uV")]
+    unit: String,
+    /// Use the reference pipeline's exact channel-name rules (bit-identical results with the Python
+    /// reference). Default: also recognise all 10-05 labels (T7, FC1, POz, ...) as EEG and ECG*/EKG*
+    /// names as ECG.
+    #[arg(long, global = true)]
+    reference_channels: bool,
+    /// Also write a .csv next to every Parquet table.
+    #[arg(long, global = true)]
+    csv: bool,
+    #[command(subcommand)]
+    cmd: Cmd,
+}
+
+/// HEP options shared by `run` and `features`.
+#[derive(clap::Args, Clone)]
+struct HepArgs {
+    /// Also compute the ICA variant of the HEP (picard ICA, ECG components removed;
+    /// `_process_patient_worker(apply_ica=True)`), written to hep_ica/ and features/ica/.
+    #[arg(long)]
+    ica: bool,
+    /// Disable the patient-specific cardiac field artifact removal (ps-CFAR) that is applied to
+    /// the EEG before HEP averaging by default. Without it hep/ holds only the uncleaned,
+    /// Python-identical HEP; with it the uncleaned HEP is kept as kind `hep_raw`.
+    #[arg(long)]
+    no_cfar: bool,
+    /// HEP feature windows in ms after the R-peak (comma list, a-b or a:b).
+    #[arg(long, default_value = "200-400,250-400,100-250")]
+    hep_windows: String,
+    /// Baseline (ms, a:b, e.g. -200:-50) subtracted from each HEP channel before measuring
+    /// features (default: none, like the Python averages).
+    #[arg(long, allow_hyphen_values = true)]
+    hep_baseline: Option<String>,
+    /// Width (ms) of the post-R HEP mean-amplitude bins (0 = off).
+    #[arg(long, default_value_t = 50.0)]
+    hep_bin_ms: f64,
+    /// Patients processed concurrently (each patient's DSP is already multi-threaded).
+    #[arg(short, long, default_value_t = 1)]
+    jobs: usize,
+    /// Do not regenerate dashboard.html after every patient.
+    #[arg(long)]
+    no_dashboard: bool,
+    /// Do not write the per-patient SVG figures.
+    #[arg(long)]
+    no_figures: bool,
+    /// Only print errors and the final summary (no per-step console messages).
+    #[arg(short, long)]
+    quiet: bool,
+}
+
+impl HepArgs {
+    fn hep_opts(&self) -> Result<eeg4ai::features::hep_features::HepFeatureOptions> {
+        use eeg4ai::features::hep_features as hf;
+        Ok(hf::HepFeatureOptions {
+            windows: hf::parse_windows(&self.hep_windows)?,
+            baseline: match &self.hep_baseline {
+                Some(b) => {
+                    let (a, c) = hf::parse_range(b)?;
+                    Some((a / 1000.0, c / 1000.0))
+                }
+                None => None,
+            },
+            bin_width: self.hep_bin_ms / 1000.0,
+        })
+    }
+}
+
+#[derive(Subcommand)]
+enum Cmd {
+    /// Process EDF files / directories: staging, cleaning, HEP -> Parquet + dashboard.
+    Run {
+        /// EDF files or directories (searched recursively). Project name = folder after EDF_Format.
+        #[arg(required = true)]
+        edf: Vec<PathBuf>,
+        /// Output directory.
+        #[arg(short, long, default_value = "eeg4ai_output")]
+        out: PathBuf,
+        /// Sleep stage(s) to extract: N3, R, W, light_sleep (repeat or comma-separate).
+        #[arg(long, default_value = "light_sleep", value_delimiter = ',')]
+        stage: Vec<String>,
+        #[arg(short = 's', long, default_value_t = 5)]
+        step_sec: i64,
+        #[arg(long, default_value_t = 10)]
+        n1_duration_min: u32,
+        /// Re-process patients that previously failed for sleep-stage reasons.
+        #[arg(long)]
+        rerun_failed: bool,
+        /// Process patients in reverse order (Z->A).
+        #[arg(long)]
+        reverse: bool,
+        /// Text file with patient IDs (one per line) to restrict processing to.
+        #[arg(long)]
+        patient_ids_file: Option<PathBuf>,
+        /// CSV with a patient_id column of patients to exclude (default: <out>/segments/excluded_patients.csv).
+        #[arg(long)]
+        excluded_csv: Option<PathBuf>,
+        /// Rename *.edf files to upper case on disk like the Python script (off by default:
+        /// patient IDs are computed from the upper-cased names either way).
+        #[arg(long)]
+        rename_upper: bool,
+        /// Stop after cleaning (no HEP).
+        #[arg(long)]
+        skip_hep: bool,
+        /// Do not write the research feature tables (features/ and research_table).
+        #[arg(long)]
+        skip_features: bool,
+        /// List what would be done for each patient (process / skip / HEP only) and exit.
+        #[arg(long)]
+        dry_run: bool,
+        #[command(flatten)]
+        hep: HepArgs,
+    },
+    /// Recompute HEP (with CFAR unless --no-cfar) and every feature table from the saved cleaned
+    /// segments of an output directory, without re-reading, re-staging or re-cleaning EDFs (use it
+    /// after changing feature options or upgrading). Updates research tables and the dashboard.
+    Features {
+        #[arg(short, long, default_value = "eeg4ai_output")]
+        out: PathBuf,
+        /// Only these projects (default: all under <out>/results).
+        #[arg(long, value_delimiter = ',')]
+        project: Vec<String>,
+        /// Only these stages (default: all).
+        #[arg(long, value_delimiter = ',')]
+        stage: Vec<String>,
+        /// Text file with patient IDs (one per line) to restrict to.
+        #[arg(long)]
+        patient_ids_file: Option<PathBuf>,
+        #[command(flatten)]
+        hep: HepArgs,
+    },
+    /// Merge the research tables of every run into <out>/cohort/research_table_{long,wide}.{parquet,csv}.
+    Cohort {
+        #[arg(short, long, default_value = "eeg4ai_output")]
+        out: PathBuf,
+        #[arg(long, value_delimiter = ',')]
+        project: Vec<String>,
+        #[arg(long, value_delimiter = ',')]
+        stage: Vec<String>,
+    },
+    /// Quick overview of EDF files: duration, sampling rate, channel roles (EEG/ECG/EOG/EMG after
+    /// rename_channels), annotations, date. Flags files without ECG.
+    Inspect {
+        #[arg(required = true)]
+        edf: Vec<PathBuf>,
+        /// Also read the signals and detect the line frequency (slower).
+        #[arg(long)]
+        line_freq: bool,
+        /// Print JSON instead of a table.
+        #[arg(long)]
+        json: bool,
+    },
+    /// Whole-recording cleaning + feature extraction (port of edf_cleaning.py): every EDF is cut
+    /// into 60-minute chunks, cleaned with clean_mne_raw and summarised by eeg_data_to_features.
+    Recordings {
+        /// EDF files or directories (searched recursively).
+        #[arg(required = true)]
+        edf: Vec<PathBuf>,
+        #[arg(short, long, default_value = "eeg4ai_output")]
+        out: PathBuf,
+        /// Project name (default: derived from the first input like the stage pipeline).
+        #[arg(long)]
+        project: Option<String>,
+        /// eeg_data_to_features window size (s).
+        #[arg(long, default_value_t = 5.0)]
+        window_size_sec: f64,
+        /// eeg_data_to_features minimum duration (s).
+        #[arg(long, default_value_t = 5.0)]
+        min_duration_sec: f64,
+        /// Do not write the cleaned EEG parquet per chunk.
+        #[arg(long)]
+        no_cleaned: bool,
+        /// Do not write the per-window MPF / PSWE / PSD tables.
+        #[arg(long)]
+        no_windows: bool,
+        /// Files processed in parallel.
+        #[arg(short, long, default_value_t = 1)]
+        jobs: usize,
+        #[arg(short, long)]
+        quiet: bool,
+    },
+    /// Convert a recording between formats: EDF/BDF/BrainVision/text in; .csv, .vhdr (BrainVision,
+    /// float32) or .parquet (one column per channel, volts) out.
+    Convert {
+        input: PathBuf,
+        output: PathBuf,
+    },
+    /// (Re)generate every SVG figure (figures/) and manifest.json of an output directory.
+    Figures {
+        #[arg(short, long, default_value = "eeg4ai_output")]
+        out: PathBuf,
+    },
+    /// (Re)generate <out>/dashboard.html from existing results.
+    Dashboard {
+        #[arg(short, long, default_value = "eeg4ai_output")]
+        out: PathBuf,
+        /// Add an auto-refresh meta tag (seconds).
+        #[arg(long)]
+        refresh: Option<u32>,
+    },
+}
+
+fn read_ids(p: &Option<PathBuf>) -> Result<Option<Vec<String>>> {
+    Ok(match p {
+        Some(p) => Some(std::fs::read_to_string(p)?.lines().map(|l| l.trim().to_string()).filter(|l| !l.is_empty()).collect()),
+        None => None,
+    })
+}
+
+fn main() -> Result<()> {
+    let cli = Cli::parse();
+    eeg4ai::formats::set_text_defaults(cli.sfreq, &cli.unit);
+    eeg4ai::output::set_csv_mirror(cli.csv);
+    eeg4ai::channels::set_extended_channel_names(!cli.reference_channels);
+    if let Some(n) = cli.threads {
+        rayon::ThreadPoolBuilder::new().num_threads(n.max(1)).build_global()?;
+    }
+    match cli.cmd {
+        Cmd::Run {
+            edf,
+            out,
+            stage,
+            step_sec,
+            n1_duration_min,
+            rerun_failed,
+            reverse,
+            patient_ids_file,
+            excluded_csv,
+            rename_upper,
+            skip_hep,
+            skip_features,
+            dry_run,
+            hep,
+        } => {
+            for s in &stage {
+                anyhow::ensure!(VALID_SLEEP_STAGES.contains(&s.as_str()), "invalid stage {s:?}; choose from {VALID_SLEEP_STAGES:?}");
+            }
+            eeg4ai::logging::set_quiet(hep.quiet);
+            let patient_ids = read_ids(&patient_ids_file)?;
+            let hep_opts = hep.hep_opts()?;
+            std::fs::create_dir_all(&out)?;
+            for s in stage {
+                let cfg = pipeline::RunConfig {
+                    edf_roots: edf.clone(),
+                    out: out.clone(),
+                    stage: s,
+                    step_sec,
+                    n1_duration_min,
+                    rerun_failed,
+                    reverse,
+                    patient_ids: patient_ids.clone(),
+                    excluded_csv: excluded_csv.clone(),
+                    jobs: hep.jobs.max(1),
+                    rename_upper,
+                    skip_hep,
+                    features: !skip_features,
+                    ica: hep.ica,
+                    cfar: !hep.no_cfar,
+                    hep_opts: hep_opts.clone(),
+                    dry_run,
+                    refeature: false,
+                    figures: !hep.no_figures,
+                    quiet: hep.quiet,
+                    dashboard: !hep.no_dashboard && !dry_run,
+                };
+                pipeline::run(&cfg)?;
+            }
+            if !dry_run {
+                let p = dashboard::write(&out, None)?;
+                println!("Dashboard: {}", p.display());
+                println!("Manifest: {}", eeg4ai::tools::write_manifest(&out)?.display());
+            }
+        }
+        Cmd::Features { out, project, stage, patient_ids_file, hep } => {
+            eeg4ai::logging::set_quiet(hep.quiet);
+            let patient_ids = read_ids(&patient_ids_file)?;
+            let hep_opts = hep.hep_opts()?;
+            let mut n = 0;
+            let mut dirs: Vec<PathBuf> =
+                std::fs::read_dir(out.join("results")).map(|rd| rd.flatten().map(|e| e.path()).collect()).unwrap_or_default();
+            dirs.sort();
+            for d in dirs {
+                let Ok(meta) = std::fs::read_to_string(d.join("run_meta.json")) else { continue };
+                let meta: serde_json::Value = serde_json::from_str(&meta)?;
+                let (Some(p), Some(s)) = (meta["project"].as_str(), meta["stage"].as_str()) else { continue };
+                if (!project.is_empty() && !project.iter().any(|x| x == p)) || (!stage.is_empty() && !stage.iter().any(|x| x == s)) {
+                    continue;
+                }
+                let roots: Vec<PathBuf> = meta["edf_roots"].as_array().map(|a| a.iter().filter_map(|v| v.as_str().map(PathBuf::from)).collect()).unwrap_or_default();
+                let roots = if roots.is_empty() { vec![PathBuf::from(format!("EDF_Format/{p}"))] } else { roots };
+                println!("== {p} / {s}");
+                let cfg = pipeline::RunConfig {
+                    edf_roots: roots,
+                    out: out.clone(),
+                    stage: s.to_string(),
+                    step_sec: meta["step_sec"].as_i64().unwrap_or(5),
+                    n1_duration_min: meta["n1_duration_min"].as_u64().unwrap_or(10) as u32,
+                    rerun_failed: false,
+                    reverse: false,
+                    patient_ids: patient_ids.clone(),
+                    excluded_csv: None,
+                    jobs: hep.jobs.max(1),
+                    rename_upper: false,
+                    skip_hep: false,
+                    features: true,
+                    ica: hep.ica,
+                    cfar: !hep.no_cfar,
+                    hep_opts: hep_opts.clone(),
+                    dry_run: false,
+                    refeature: true,
+                    figures: !hep.no_figures,
+                    quiet: hep.quiet,
+                    dashboard: !hep.no_dashboard,
+                };
+                pipeline::run_for_project(&cfg, p)?;
+                n += 1;
+            }
+            anyhow::ensure!(n > 0, "no runs found under {}/results (with run_meta.json)", out.display());
+            let p = dashboard::write(&out, None)?;
+            println!("Dashboard: {}", p.display());
+            println!("Manifest: {}", eeg4ai::tools::write_manifest(&out)?.display());
+        }
+        Cmd::Cohort { out, project, stage } => {
+            for p in eeg4ai::tools::cohort(&out, &project, &stage)? {
+                println!("wrote {}", p.display());
+            }
+            eeg4ai::tools::write_manifest(&out)?;
+        }
+        Cmd::Inspect { edf, line_freq, json } => eeg4ai::tools::inspect(&edf, line_freq, json)?,
+        Cmd::Recordings { edf, out, project, window_size_sec, min_duration_sec, no_cleaned, no_windows, jobs, quiet } => {
+            eeg4ai::logging::set_quiet(quiet);
+            std::fs::create_dir_all(&out)?;
+            eeg4ai::recordings::run(&eeg4ai::recordings::RecordingsConfig {
+                inputs: edf,
+                out: out.clone(),
+                project,
+                window_size_sec,
+                min_duration_sec,
+                write_cleaned: !no_cleaned,
+                write_windows: !no_windows,
+                jobs: jobs.max(1),
+                quiet,
+            })?;
+            println!("Manifest: {}", eeg4ai::tools::write_manifest(&out)?.display());
+        }
+        Cmd::Convert { input, output } => {
+            let raw = eeg4ai::formats::read_raw(&input)?;
+            if let Some(d) = output.parent().filter(|d| !d.as_os_str().is_empty()) {
+                std::fs::create_dir_all(d)?;
+            }
+            match output.extension().map(|e| e.to_string_lossy().to_lowercase()).as_deref() {
+                Some("csv") => eeg4ai::formats::write_text(&raw, &output)?,
+                Some("vhdr") => eeg4ai::formats::write_brainvision(&raw, &output)?,
+                Some("parquet") => eeg4ai::output::write_segment(&output, &raw, &[])?,
+                _ => anyhow::bail!("output must end in .csv, .vhdr or .parquet"),
+            }
+            println!("{}: {} channels x {} samples @ {} Hz -> {}", input.display(), raw.ch_names.len(), raw.n_times(), raw.sfreq, output.display());
+        }
+        Cmd::Figures { out } => {
+            let n = eeg4ai::tools::regenerate_figures(&out)?;
+            println!("wrote {n} figure(s) under {}", out.join("figures").display());
+            println!("manifest: {}", eeg4ai::tools::write_manifest(&out)?.display());
+        }
+        Cmd::Dashboard { out, refresh } => {
+            let p = dashboard::write(&out, refresh)?;
+            println!("Dashboard: {}", p.display());
+        }
+    }
+    Ok(())
+}

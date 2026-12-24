@@ -1,0 +1,37 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --release --lib
+      - run: cargo build --release --bin eeg4ai
+      - name: smoke test (text input -> tables, figures, manifest)
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import math, random
+          random.seed(0)
+          sf = 256; n = sf * 120
+          chans = ["Fp1","Fp2","F3","F4","C3","C4","P3","P4","O1","O2","Fz","Cz","Pz","ECG"]
+          with open("demo.csv", "w") as f:
+              f.write("# sfreq = 256\n# unit = uV\n" + ",".join(chans) + "\n")
+              for t in range(n):
+                  s = t / sf
+                  row = [10*math.sin(2*math.pi*10*s + i) + random.gauss(0, 5) for i in range(13)]
+                  row.append(800*math.exp(-((s % 0.85) - 0.1)**2 / 0.0002))
+                  f.write(",".join(f"{v:.4f}" for v in row) + "\n")
+          PY
+          ./target/release/eeg4ai inspect demo.csv
+          ./target/release/eeg4ai recordings demo.csv -o ci_out --csv -q
+          test -f ci_out/manifest.json
+          ls ci_out/figures/*/recordings/*.svg
