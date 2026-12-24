@@ -25,7 +25,8 @@ import argparse, json, os, pickle, sys, time
 
 import numpy as np
 
-REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+# the Python reference code base (HEP_parquet_generation.py, edf_cleaning.py, ...): $EEG4AI_PY_REFERENCE
+REPO = os.path.abspath(os.environ.get('EEG4AI_PY_REFERENCE') or os.path.join(os.path.dirname(__file__), '..', '..'))
 sys.path.insert(0, REPO)
 
 
@@ -129,6 +130,7 @@ def mode_process(a):
         timing[row['file_name']] = time.time() - t0
         print(f"process_file {row['file_name']}: {timing[row['file_name']]:.1f} s", flush=True)
     json.dump(timing, open(os.path.join(work, 'py_timing.json'), 'w'))
+    print(json.dumps({'t_total': sum(timing.values())}))
 
 
 def main():

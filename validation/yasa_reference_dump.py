@@ -14,7 +14,7 @@ import argparse, os, sys, json, re, inspect, threading, textwrap
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-REPO = os.path.abspath(os.path.join(HERE, '..', '..'))
+REPO = os.path.abspath(os.environ.get('EEG4AI_PY_REFERENCE') or os.path.join(HERE, '..', '..'))
 sys.path.insert(0, REPO)
 sys.path.insert(0, HERE)
 

@@ -22,7 +22,8 @@ Outputs in DIR (all .npy are float64 unless noted):
 import argparse, contextlib, importlib.util, io, json, os, pickle, sys, time
 import numpy as np
 
-REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+# the Python reference code base (HEP_parquet_generation.py, edf_cleaning.py, ...): $EEG4AI_PY_REFERENCE
+REPO = os.path.abspath(os.environ.get('EEG4AI_PY_REFERENCE') or os.path.join(os.path.dirname(__file__), '..', '..'))
 
 
 def load_hep6():

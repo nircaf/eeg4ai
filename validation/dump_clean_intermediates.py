@@ -22,7 +22,8 @@ np.random.seed so RANSAC runs are repeatable in Python too (the pipeline itself 
 import argparse, json, os, sys, time
 import numpy as np
 
-REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+# the Python reference code base (HEP_parquet_generation.py, edf_cleaning.py, ...): $EEG4AI_PY_REFERENCE
+REPO = os.path.abspath(os.environ.get('EEG4AI_PY_REFERENCE') or os.path.join(os.path.dirname(__file__), '..', '..'))
 sys.path.insert(0, REPO)
 
 

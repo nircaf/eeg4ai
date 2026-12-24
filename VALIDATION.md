@@ -1,5 +1,8 @@
 # Validation: Rust vs Python
 
+> **Latest head-to-head benchmark** (time, CPU, memory and value-by-value accuracy on 26 million outputs): [bench/results.md](bench/results.md).
+> The timings in the tables below come from earlier development runs, measured inside the Python process.
+
 These tests compare the Rust pipeline with the original Python pipeline:
 `HEP_parquet_generation.py`, then `edf_cleaning.clean_mne_raw`, then
 `6_hep_group_comparison._process_patient_worker`.

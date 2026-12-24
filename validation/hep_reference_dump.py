@@ -15,7 +15,8 @@ Outputs in DIR:
 import argparse, importlib.util, json, os, pickle, sys, time, copy
 import numpy as np
 
-REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+# the Python reference code base (HEP_parquet_generation.py, edf_cleaning.py, ...): $EEG4AI_PY_REFERENCE
+REPO = os.path.abspath(os.environ.get('EEG4AI_PY_REFERENCE') or os.path.join(os.path.dirname(__file__), '..', '..'))
 DEFAULT_TYPES = {'ECG': 'ecg', 'LOC': 'misc', 'ROC': 'misc', 'LOC-ROC': 'misc', 'emg': 'emg'}
 
 

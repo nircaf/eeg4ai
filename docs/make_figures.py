@@ -214,27 +214,6 @@ def fig_running_average(out, project, stage, pid, mode, ch="Cz"):
     plt.close(fig)
 
 
-def fig_benchmark(mode):
-    """Wall time per run, Python vs Rust (VALIDATION.md end-to-end table, same machine)."""
-    t_ = THEMES[mode]; style(t_)
-    runs = [("SYN-001 · light sleep", 19.7, 5.3), ("SYN-001 · wake", 19.2, 6.1), ("SYN2-001 · wake (19 EEG)", 47.7, 13.6),
-            ("SYN2-001 · N3 search", 30.3, 6.8), ("MULTI · 2 patients", 45.4, 18.1)]
-    fig, ax = plt.subplots(figsize=(9, 3.9), dpi=DPI)
-    y = np.arange(len(runs))[::-1]
-    h = 0.36
-    ax.barh(y + h / 2 + 0.02, [r[1] for r in runs], h, color=t_["s2"], label="Python (MNE · YASA · PyPREP · AutoReject)")
-    ax.barh(y - h / 2 - 0.02, [r[2] for r in runs], h, color=t_["s1"], label="Rust (eeg4ai)")
-    for yi, (_, p, r) in zip(y, runs):
-        ax.text(p + 0.6, yi + h / 2 + 0.02, f"{p:.1f} s", va="center", fontsize=10, color=t_["text2"])
-        ax.text(r + 0.6, yi - h / 2 - 0.02, f"{r:.1f} s  ·  {p / r:.1f}× faster", va="center", fontsize=10, color=t_["text"], fontweight="bold")
-    ax.set_yticks(y, [r[0] for r in runs]); ax.tick_params(axis="y", length=0)
-    ax.grid(axis="y", visible=False); ax.set_xlabel("Wall time, EDF → cleaned segment + HEP (s)")
-    ax.set_xlim(0, 60)
-    ax.legend(loc="upper right", fontsize=10)
-    ax.set_title("End-to-end runtime, same outputs")
-    fig.tight_layout(); fig.savefig(IMG / f"benchmark-{mode}.png"); plt.close(fig)
-
-
 def fig_validation(out, pydump, project, stage, pid, mode, chans_show=("Fp1", "Cz", "O2")):
     t_ = THEMES[mode]; style(t_)
     t, chans, R = hep_traces(out, project, stage, pid, "hep_raw")
@@ -346,7 +325,6 @@ if __name__ == "__main__":
     jobs = {
         "cfar_morph": lambda m: fig_cfar_morph(a.out, a.project, a.stage, a.pid, m),
         "hep_average": lambda m: fig_running_average(a.out, a.project, a.stage, a.pid, m),
-        "benchmark": fig_benchmark,
         "validation": lambda m: fig_validation(a.out, a.pydump, a.project, a.stage, a.pid, m),
         "cfar": lambda m: fig_cfar(a.out, a.project, a.stage, a.pid, m),
         "hypnogram": lambda m: fig_hypnogram(a.out, a.project, a.stage, a.pid, m),

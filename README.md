@@ -4,10 +4,12 @@
 
 **EEG analysis for researchers and AI agents, as one fast binary.**
 Raw recordings in (EDF, BrainVision or text). Cleaned EEG, research-ready feature tables, figures
-and a dashboard out. The results match the standard Python stack (MNE · YASA · PyPREP · AutoReject ·
-NeuroKit2) to floating-point round-off, 2.5–4.5× faster.
+and a dashboard out. **The same numbers as the standard Python stack** (MNE · YASA · PyPREP · AutoReject ·
+NeuroKit2), to floating-point round-off. **3.7–23× faster, with less than half the CPU time and about 1.5× less memory.**
 
 ![Rust](https://img.shields.io/badge/Rust-stable-b7410e?logo=rust&logoColor=white)
+![Speed](https://img.shields.io/badge/vs_Python-5.7%C3%97_faster-f47230)
+![CPU](https://img.shields.io/badge/CPU-2.2%C3%97_less-f47230)
 ![Python parity](https://img.shields.io/badge/Python_parity-%E2%89%A44e--15-2ea44f)
 ![Inputs](https://img.shields.io/badge/in-EDF%20%C2%B7%20BrainVision%20%C2%B7%20CSV-6a4ce2)
 ![Outputs](https://img.shields.io/badge/out-Parquet%20%C2%B7%20CSV%20%C2%B7%20SVG%20%C2%B7%20HTML-257de0)
@@ -24,15 +26,60 @@ NeuroKit2) to floating-point round-off, 2.5–4.5× faster.
 
 ---
 
-**[Why](#why-eeg4ai)** · **[Install](#install)** · **[Quick start](#quick-start)** · **[Inputs](#inputs)** · **[What you get](#what-you-get)** · **[Pipeline](#the-pipeline)** · **[CFAR](#patient-specific-cfar)** · **[Validation](#validated-against-python)** · **[Agents](#for-ai-agents)** · **[Commands](#commands)** · **[License](#license)**
+**[Why](#why-eeg4ai)** · **[Benchmarks](#benchmarks-time-compute-accuracy)** · **[Install](#install)** · **[Quick start](#quick-start)** · **[Inputs](#inputs)** · **[What you get](#what-you-get)** · **[Pipeline](#the-pipeline)** · **[CFAR](#patient-specific-cfar)** · **[Validation](#validated-against-python)** · **[Agents](#for-ai-agents)** · **[Commands](#commands)** · **[License](#license)**
 
 ## Why eeg4ai
 
 - **One binary, no environment.** There is no Python, conda, MNE version pinning or model download. The sleep-staging and ICLabel models are compiled in.
 - **The same numbers as the Python tools you trust.** Cleaning, staging and feature code are numerical ports of MNE, YASA, PyPREP, AutoReject, NeuroKit2, NetworkX and SciPy's pocketfft. On the test recordings the cleaned signals are bit-identical and the waveforms agree to about 1e-15 ([VALIDATION.md](VALIDATION.md)).
-- **Fast.** Rayon parallelism, memory-mapped inputs and mimalloc make it 2.5–4.5× faster end to end than the Python pipeline on the same machine. Re-computing features from saved cleaned data takes about 2 s per recording.
+- **Fast and frugal.** Over the five benchmark workloads it is 5.7× faster in total than the Python pipeline, uses 2.2× less CPU time and 1.4–1.7× less peak memory. Whole-recording feature extraction is 23× faster. Re-computing features from saved cleaned data takes about 2 s per recording.
 - **Research-ready output.** You get one row per subject with about 500 documented features and units in the metadata, as Parquet and CSV, plus figures and a self-contained dashboard.
 - **Made to be driven by agents.** Every run writes `manifest.json`, an index of what was produced. Tables carry their units and descriptions, and [AGENTS.md](AGENTS.md) maps tasks to commands.
+
+## Benchmarks: time, compute, accuracy
+
+Measured head to head on the same recordings and the same machine (4-core Xeon, 16 GiB), with both sides doing
+the **same work**. Each figure is the median of 3 runs. [bench/](bench/) has the method, the raw
+[results](bench/results.json) and the script to reproduce it.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/speed-dark.png">
+  <img src="docs/img/speed-light.png" width="900" alt="Three bar charts comparing the Python reference with eeg4ai over five workloads. Wall time: eeg4ai is 3.7 to 22.7 times faster. CPU time: 1.6 to 7.9 times less. Peak memory: 1.4 to 1.7 times less.">
+</picture>
+
+<!-- bench:start -->
+| workload (synthetic PSG) | Python | eeg4ai | faster | CPU time | peak memory (GiB) | worst difference |
+|---|---:|---:|---:|---:|---:|---:|
+| SYN · light sleep (1 rec · 2.0 h) | 45.3 s | 9.2 s | **4.9×** | 54 → 28 s | 2.2 → 1.5 | 3.6e-15 |
+| SYN · wake (1 rec · 2.0 h) | 45.7 s | 8.7 s | **5.3×** | 54 → 27 s | 2.2 → 1.4 | 4.1e-15 |
+| SYN2 · wake (1 rec · 2.5 h) | 74.1 s | 19.8 s | **3.7×** | 118 → 69 s | 4.4 → 2.7 | 5.4e-15 |
+| MULTI · light sleep (2 rec · 3.7 h) | 87.9 s | 23.6 s | **3.7×** | 126 → 80 s | 3.9 → 2.8 | 2.9e-15 |
+| FEAT · recording features (1 rec · 0.4 h) | 123.6 s | 5.3 s | **23.3×** | 122 → 16 s | 1.2 → 0.6 | 0 |
+| **total** | **377 s** | **67 s** | **5.7×** | **475 → 220 s (2.2×)** | | |
+
+- **Leaving out Python's start-up** (interpreter and imports), eeg4ai is still **4.8× faster**.
+- **On a single thread** eeg4ai is still 2.4× faster and uses 3.1× less CPU time, at 0.6–1.8 GiB peak memory.
+- **With everything switched on,** eeg4ai is still 3.1–5.3× faster than Python doing only staging, cleaning and HEP. Everything means patient-specific CFAR, about 500 research features, HRV, brain–heart coupling, figures, the dashboard and CSV.
+- **At study scale:** extrapolating the measured per-hour rates linearly, sleep-stage processing of 1,000 overnight (8 h) recordings on one 4-core machine takes about 55 hours in Python and about 13 hours in eeg4ai.
+<!-- bench:end -->
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/accuracy-dark.png">
+  <img src="docs/img/accuracy-light.png" width="900" alt="Top: three scatter plots of eeg4ai against Python values for cleaned EEG samples, HEP waveforms and recording features; every point lies on the identity line. Bottom: worst relative difference per output: cleaned EEG and recording features identical, HEP and ECG-locked averages at most 5e-15, about 25 times float64 machine epsilon and 20 million times smaller than float32 precision.">
+</picture>
+
+Across the benchmark, **26 million output values** were compared one by one:
+
+| output | compared | result |
+|---|---|---|
+| cleaned EEG segments | every sample, plus channel names and types | **bit-identical** (difference exactly 0) |
+| HEP waveforms and ECG-locked averages | every value, plus channel order and polarity flips | ≤ 5.4e-15 relative (round-off in the averaging) |
+| R-peaks | every sample index | identical |
+| recording feature rows | every column | identical |
+| staging, segment choice, bad channels, rejected epochs | per decision ([validation suite](VALIDATION.md)) | identical |
+
+A relative difference of 5e-15 means the values agree in their first 14 significant digits. That is far below
+any EEG amplifier's resolution (typically 24-bit) and about 20 million times smaller than float32 precision.
 
 ## Install
 
@@ -178,11 +225,6 @@ The step is on by default. The uncleaned HEP is always kept (`hepraw_*`, `kind =
   <img src="docs/img/validation-light.png" width="820" alt="Rust and Python HEP traces for three channels lie on top of each other; the residual panel shows relative differences of at most 1.9e-15 across all 22 channels">
 </picture>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/img/benchmark-dark.png">
-  <img src="docs/img/benchmark-light.png" width="820" alt="Bar chart: eeg4ai is 2.5 to 4.5 times faster than the Python pipeline across five test runs">
-</picture>
-
 | check, on every test recording and stage | result |
 |---|---|
 | cleaned signal vs Python | **bit-identical** |
@@ -190,6 +232,7 @@ The step is on by default. The uncleaned HEP is always kept (`hepraw_*`, `kind =
 | R-peaks, bad channels, rejected epochs, chosen segment, log lines | identical |
 | recording-level feature rows | identical columns, dtypes and values |
 
+The per-stage checks (filters, FFT, YASA features, PyPREP detectors, AutoReject thresholds, ICA, HRV, network metrics) are listed in [VALIDATION.md](VALIDATION.md).
 Use `--reference-channels` for exact parity on recordings with 10-10 labels (T7, FC1, …). By default eeg4ai also
 uses those labels, which the reference pipeline ignores. The comparison harness is in `validation/`, and the method and results are in [VALIDATION.md](VALIDATION.md).
 

@@ -1,0 +1,726 @@
+{
+ "machine": {
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.60GHz",
+  "cores": 4,
+  "ram_gib": 16,
+  "os": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+  "python": "3.13.18",
+  "python_packages": "{'mne': '1.13.2', 'yasa': '0.6.5', 'pyprep': '0.9.0', 'autoreject': '0.5.2', 'neurokit2': '0.3.0', 'numpy': '2.1.3', 'scipy': '1.15.3'}",
+  "eeg4ai": "eeg4ai 0.1.0"
+ },
+ "repeats": 3,
+ "date": "2026-12-24",
+ "workloads": [
+  {
+   "workload": "run",
+   "project": "SYN",
+   "stage": "light_sleep",
+   "recordings": 1,
+   "hours": 2.0,
+   "python": {
+    "wall_s": 45.259399838000036,
+    "cpu_s": 53.581578,
+    "peak_mib": 2270.21875,
+    "compute_s": 32.01933550834656,
+    "runs": [
+     {
+      "wall_s": 49.92090332299995,
+      "cpu_s": 58.10752,
+      "peak_mib": 2288.8359375,
+      "compute_s": 35.415626764297485
+     },
+     {
+      "wall_s": 45.259399838000036,
+      "cpu_s": 53.581578,
+      "peak_mib": 2264.15234375,
+      "compute_s": 32.01933550834656
+     },
+     {
+      "wall_s": 41.52714492400014,
+      "cpu_s": 50.090182,
+      "peak_mib": 2270.21875,
+      "compute_s": 29.5346941947937
+     }
+    ]
+   },
+   "eeg4ai": {
+    "wall_s": 9.207846389999986,
+    "cpu_s": 28.373765,
+    "peak_mib": 1526.26171875,
+    "runs": [
+     {
+      "wall_s": 7.862980761000017,
+      "cpu_s": 24.383656,
+      "peak_mib": 1543.96484375
+     },
+     {
+      "wall_s": 9.249818065999989,
+      "cpu_s": 28.968365,
+      "peak_mib": 1491.3671875
+     },
+     {
+      "wall_s": 9.207846389999986,
+      "cpu_s": 28.373765,
+      "peak_mib": 1526.26171875
+     }
+    ]
+   },
+   "eeg4ai_1thread": {
+    "wall_s": 21.86860363200003,
+    "cpu_s": 20.869049,
+    "peak_mib": 951.89453125,
+    "runs": [
+     {
+      "wall_s": 20.95945054899994,
+      "cpu_s": 20.304037,
+      "peak_mib": 951.89453125
+     },
+     {
+      "wall_s": 21.86860363200003,
+      "cpu_s": 20.869049,
+      "peak_mib": 952.69140625
+     },
+     {
+      "wall_s": 24.77390046200003,
+      "cpu_s": 22.282035,
+      "peak_mib": 949.4453125
+     }
+    ]
+   },
+   "eeg4ai_full": {
+    "wall_s": 12.145468247000053,
+    "cpu_s": 34.769769000000004,
+    "peak_mib": 1499.96875,
+    "runs": [
+     {
+      "wall_s": 12.145468247000053,
+      "cpu_s": 34.769769000000004,
+      "peak_mib": 1498.80078125
+     },
+     {
+      "wall_s": 12.925291340000058,
+      "cpu_s": 36.920706,
+      "peak_mib": 1499.96875
+     },
+     {
+      "wall_s": 11.430374703000098,
+      "cpu_s": 33.318404,
+      "peak_mib": 1513.37109375
+     }
+    ]
+   },
+   "accuracy": {
+    "checks": [
+     {
+      "output": "cleaned EEG segment",
+      "subject": "SYN-001",
+      "n_values": 3916851,
+      "max_rel": 0.0,
+      "max_abs_v": 0.0,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "HEP waveform",
+      "subject": "SYN-001",
+      "n_values": 2700,
+      "max_rel": 3.613136699157168e-15,
+      "max_abs_v": 1.463672932855431e-18,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "ECG-locked average",
+      "subject": "SYN-001",
+      "n_values": 179,
+      "max_rel": 3.144767127044201e-15,
+      "max_abs_v": 1.2739375526704677e-18,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "R-peaks",
+      "subject": "SYN-001",
+      "n_values": 544,
+      "max_rel": 0.0,
+      "max_abs_v": null,
+      "bit_identical": true,
+      "discrete_equal": true
+     }
+    ],
+    "summary": {
+     "n_checks": 4,
+     "worst_max_rel": 3.613136699157168e-15,
+     "all_discrete_equal": true,
+     "values_compared": 3920274
+    }
+   }
+  },
+  {
+   "workload": "run",
+   "project": "SYN",
+   "stage": "W",
+   "recordings": 1,
+   "hours": 2.0,
+   "python": {
+    "wall_s": 45.714308169000105,
+    "cpu_s": 54.344535,
+    "peak_mib": 2252.89453125,
+    "compute_s": 34.05599093437195,
+    "runs": [
+     {
+      "wall_s": 50.076249684000004,
+      "cpu_s": 57.767117999999996,
+      "peak_mib": 2235.03515625,
+      "compute_s": 36.39216351509094
+     },
+     {
+      "wall_s": 44.198946160000105,
+      "cpu_s": 53.007822,
+      "peak_mib": 2275.0234375,
+      "compute_s": 32.90299844741821
+     },
+     {
+      "wall_s": 45.714308169000105,
+      "cpu_s": 54.344535,
+      "peak_mib": 2252.89453125,
+      "compute_s": 34.05599093437195
+     }
+    ]
+   },
+   "eeg4ai": {
+    "wall_s": 8.669643170999962,
+    "cpu_s": 27.238914,
+    "peak_mib": 1465.2265625,
+    "runs": [
+     {
+      "wall_s": 8.402622026000017,
+      "cpu_s": 25.755996,
+      "peak_mib": 1512.10546875
+     },
+     {
+      "wall_s": 8.669643170999962,
+      "cpu_s": 27.238914,
+      "peak_mib": 1465.2265625
+     },
+     {
+      "wall_s": 8.945873295999945,
+      "cpu_s": 27.928255,
+      "peak_mib": 1452.65234375
+     }
+    ]
+   },
+   "eeg4ai_1thread": {
+    "wall_s": 20.375186461000112,
+    "cpu_s": 20.063822,
+    "peak_mib": 947.546875,
+    "runs": [
+     {
+      "wall_s": 22.188285017,
+      "cpu_s": 21.617221999999998,
+      "peak_mib": 947.546875
+     },
+     {
+      "wall_s": 20.375186461000112,
+      "cpu_s": 20.063822,
+      "peak_mib": 948.5859375
+     },
+     {
+      "wall_s": 19.248835161999978,
+      "cpu_s": 18.990295,
+      "peak_mib": 945.57421875
+     }
+    ]
+   },
+   "eeg4ai_full": {
+    "wall_s": 8.576060374999997,
+    "cpu_s": 25.05086,
+    "peak_mib": 1563.49609375,
+    "runs": [
+     {
+      "wall_s": 9.18207110100002,
+      "cpu_s": 27.47239,
+      "peak_mib": 1494.1953125
+     },
+     {
+      "wall_s": 8.576060374999997,
+      "cpu_s": 25.05086,
+      "peak_mib": 1575.32421875
+     },
+     {
+      "wall_s": 8.553806039000165,
+      "cpu_s": 24.795927,
+      "peak_mib": 1563.49609375
+     }
+    ]
+   },
+   "accuracy": {
+    "checks": [
+     {
+      "output": "cleaned EEG segment",
+      "subject": "SYN-001",
+      "n_values": 5222451,
+      "max_rel": 0.0,
+      "max_abs_v": 0.0,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "HEP waveform",
+      "subject": "SYN-001",
+      "n_values": 2700,
+      "max_rel": 4.1438504677617346e-15,
+      "max_abs_v": 1.6805133673525319e-18,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "ECG-locked average",
+      "subject": "SYN-001",
+      "n_values": 179,
+      "max_rel": 3.1245969252880822e-15,
+      "max_abs_v": 1.2671612890924333e-18,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "R-peaks",
+      "subject": "SYN-001",
+      "n_values": 938,
+      "max_rel": 0.0,
+      "max_abs_v": null,
+      "bit_identical": true,
+      "discrete_equal": true
+     }
+    ],
+    "summary": {
+     "n_checks": 4,
+     "worst_max_rel": 4.1438504677617346e-15,
+     "all_discrete_equal": true,
+     "values_compared": 5226268
+    }
+   }
+  },
+  {
+   "workload": "run",
+   "project": "SYN2",
+   "stage": "W",
+   "recordings": 1,
+   "hours": 2.5,
+   "python": {
+    "wall_s": 74.13569059699967,
+    "cpu_s": 118.374156,
+    "peak_mib": 4513.94921875,
+    "compute_s": 63.539724349975586,
+    "runs": [
+     {
+      "wall_s": 73.33491419500024,
+      "cpu_s": 117.66391899999999,
+      "peak_mib": 4183.07421875,
+      "compute_s": 63.18118333816528
+     },
+     {
+      "wall_s": 76.9260708439997,
+      "cpu_s": 122.342343,
+      "peak_mib": 4513.94921875,
+      "compute_s": 65.89189338684082
+     },
+     {
+      "wall_s": 74.13569059699967,
+      "cpu_s": 118.374156,
+      "peak_mib": 4773.859375,
+      "compute_s": 63.539724349975586
+     }
+    ]
+   },
+   "eeg4ai": {
+    "wall_s": 19.846317941000052,
+    "cpu_s": 68.685814,
+    "peak_mib": 2805.97265625,
+    "runs": [
+     {
+      "wall_s": 19.846317941000052,
+      "cpu_s": 68.77539399999999,
+      "peak_mib": 2563.06640625
+     },
+     {
+      "wall_s": 19.665830511999957,
+      "cpu_s": 68.685814,
+      "peak_mib": 2805.97265625
+     },
+     {
+      "wall_s": 19.914223527000104,
+      "cpu_s": 67.695733,
+      "peak_mib": 2819.19140625
+     }
+    ]
+   },
+   "eeg4ai_1thread": {
+    "wall_s": 45.31669868999961,
+    "cpu_s": 43.777211,
+    "peak_mib": 1857.69140625,
+    "runs": [
+     {
+      "wall_s": 47.95186766699953,
+      "cpu_s": 46.32827,
+      "peak_mib": 1857.69140625
+     },
+     {
+      "wall_s": 44.818687048000356,
+      "cpu_s": 43.590648,
+      "peak_mib": 1857.08203125
+     },
+     {
+      "wall_s": 45.31669868999961,
+      "cpu_s": 43.777211,
+      "peak_mib": 1873.640625
+     }
+    ]
+   },
+   "eeg4ai_full": {
+    "wall_s": 21.40675519300021,
+    "cpu_s": 69.235878,
+    "peak_mib": 2684.1171875,
+    "runs": [
+     {
+      "wall_s": 21.004330659000516,
+      "cpu_s": 68.346805,
+      "peak_mib": 2684.1171875
+     },
+     {
+      "wall_s": 21.40675519300021,
+      "cpu_s": 69.235878,
+      "peak_mib": 2779.95703125
+     },
+     {
+      "wall_s": 22.473445079000157,
+      "cpu_s": 73.81423600000001,
+      "peak_mib": 2615.62890625
+     }
+    ]
+   },
+   "accuracy": {
+    "checks": [
+     {
+      "output": "cleaned EEG segment",
+      "subject": "SYN2-001",
+      "n_values": 7372872,
+      "max_rel": 0.0,
+      "max_abs_v": 0.0,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "HEP waveform",
+      "subject": "SYN2-001",
+      "n_values": 3960,
+      "max_rel": 4.3233659220955804e-15,
+      "max_abs_v": 1.849919956803392e-18,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "ECG-locked average",
+      "subject": "SYN2-001",
+      "n_values": 179,
+      "max_rel": 5.3519310948102024e-15,
+      "max_abs_v": 2.290377089375628e-18,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "R-peaks",
+      "subject": "SYN2-001",
+      "n_values": 679,
+      "max_rel": 0.0,
+      "max_abs_v": null,
+      "bit_identical": true,
+      "discrete_equal": true
+     }
+    ],
+    "summary": {
+     "n_checks": 4,
+     "worst_max_rel": 5.3519310948102024e-15,
+     "all_discrete_equal": true,
+     "values_compared": 7377690
+    }
+   }
+  },
+  {
+   "workload": "run",
+   "project": "MULTI",
+   "stage": "light_sleep",
+   "recordings": 2,
+   "hours": 3.6666666666666665,
+   "python": {
+    "wall_s": 87.92331290099992,
+    "cpu_s": 126.383403,
+    "peak_mib": 3943.3671875,
+    "compute_s": 76.65405988693237,
+    "runs": [
+     {
+      "wall_s": 83.86010030999978,
+      "cpu_s": 124.38830300000001,
+      "peak_mib": 3943.3671875,
+      "compute_s": 72.94948267936707
+     },
+     {
+      "wall_s": 88.3515831159998,
+      "cpu_s": 126.383403,
+      "peak_mib": 3504.00390625,
+      "compute_s": 76.95390462875366
+     },
+     {
+      "wall_s": 87.92331290099992,
+      "cpu_s": 129.906842,
+      "peak_mib": 4010.08984375,
+      "compute_s": 76.65405988693237
+     }
+    ]
+   },
+   "eeg4ai": {
+    "wall_s": 23.631357714999922,
+    "cpu_s": 79.730354,
+    "peak_mib": 2840.30859375,
+    "runs": [
+     {
+      "wall_s": 23.24147974599964,
+      "cpu_s": 77.23076999999999,
+      "peak_mib": 2840.30859375
+     },
+     {
+      "wall_s": 23.631357714999922,
+      "cpu_s": 79.730354,
+      "peak_mib": 2746.3359375
+     },
+     {
+      "wall_s": 24.34709586000008,
+      "cpu_s": 83.001054,
+      "peak_mib": 2952.4375
+     }
+    ]
+   },
+   "eeg4ai_1thread": {
+    "wall_s": 56.105079105000186,
+    "cpu_s": 54.647757,
+    "peak_mib": 1538.83984375,
+    "runs": [
+     {
+      "wall_s": 54.97251934899987,
+      "cpu_s": 53.738491,
+      "peak_mib": 1538.83984375
+     },
+     {
+      "wall_s": 58.085979450000195,
+      "cpu_s": 56.374651,
+      "peak_mib": 1519.203125
+     },
+     {
+      "wall_s": 56.105079105000186,
+      "cpu_s": 54.647757,
+      "peak_mib": 1585.14453125
+     }
+    ]
+   },
+   "eeg4ai_full": {
+    "wall_s": 28.305756283999926,
+    "cpu_s": 87.532649,
+    "peak_mib": 2743.2734375,
+    "runs": [
+     {
+      "wall_s": 27.015499609000017,
+      "cpu_s": 83.795706,
+      "peak_mib": 2800.87890625
+     },
+     {
+      "wall_s": 28.744711367000036,
+      "cpu_s": 87.532649,
+      "peak_mib": 2743.2734375
+     },
+     {
+      "wall_s": 28.305756283999926,
+      "cpu_s": 88.23496800000001,
+      "peak_mib": 2716.37890625
+     }
+    ]
+   },
+   "accuracy": {
+    "checks": [
+     {
+      "output": "cleaned EEG segment",
+      "subject": "MULTI-001",
+      "n_values": 5529672,
+      "max_rel": 0.0,
+      "max_abs_v": 0.0,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "cleaned EEG segment",
+      "subject": "MULTI-002",
+      "n_values": 4177971,
+      "max_rel": 0.0,
+      "max_abs_v": 0.0,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "HEP waveform",
+      "subject": "MULTI-001",
+      "n_values": 3960,
+      "max_rel": 1.9800866219776877e-15,
+      "max_abs_v": 8.131516293641283e-19,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "ECG-locked average",
+      "subject": "MULTI-001",
+      "n_values": 179,
+      "max_rel": 1.31283868217583e-15,
+      "max_abs_v": 5.391364709273622e-19,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "R-peaks",
+      "subject": "MULTI-001",
+      "n_values": 815,
+      "max_rel": 0.0,
+      "max_abs_v": null,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "HEP waveform",
+      "subject": "MULTI-002",
+      "n_values": 2700,
+      "max_rel": 2.9383046825184416e-15,
+      "max_abs_v": 7.420008617947671e-19,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "ECG-locked average",
+      "subject": "MULTI-002",
+      "n_values": 179,
+      "max_rel": 2.8309693516501854e-15,
+      "max_abs_v": 7.148958074826295e-19,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "R-peaks",
+      "subject": "MULTI-002",
+      "n_values": 992,
+      "max_rel": 0.0,
+      "max_abs_v": null,
+      "bit_identical": true,
+      "discrete_equal": true
+     }
+    ],
+    "summary": {
+     "n_checks": 8,
+     "worst_max_rel": 2.9383046825184416e-15,
+     "all_discrete_equal": true,
+     "values_compared": 9716468
+    }
+   }
+  },
+  {
+   "workload": "recordings",
+   "project": "FEAT",
+   "stage": "whole recording",
+   "recordings": 1,
+   "hours": 0.4166666666666667,
+   "python": {
+    "wall_s": 123.63732743200035,
+    "cpu_s": 121.847721,
+    "peak_mib": 1231.9140625,
+    "compute_s": 112.58031010627747,
+    "runs": [
+     {
+      "wall_s": 113.29694976399969,
+      "cpu_s": 114.660499,
+      "peak_mib": 1232.1015625,
+      "compute_s": 101.68701338768005
+     },
+     {
+      "wall_s": 123.63732743200035,
+      "cpu_s": 121.847721,
+      "peak_mib": 1231.9140625,
+      "compute_s": 112.58031010627747
+     },
+     {
+      "wall_s": 131.15640134300065,
+      "cpu_s": 127.906785,
+      "peak_mib": 1231.79296875,
+      "compute_s": 119.51826906204224
+     }
+    ]
+   },
+   "eeg4ai": {
+    "wall_s": 5.30186096000034,
+    "cpu_s": 15.567036,
+    "peak_mib": 660.9609375,
+    "runs": [
+     {
+      "wall_s": 5.230911519000074,
+      "cpu_s": 15.515221,
+      "peak_mib": 660.9609375
+     },
+     {
+      "wall_s": 5.38937655799964,
+      "cpu_s": 15.953438,
+      "peak_mib": 660.9609375
+     },
+     {
+      "wall_s": 5.30186096000034,
+      "cpu_s": 15.567036,
+      "peak_mib": 660.9609375
+     }
+    ]
+   },
+   "eeg4ai_1thread": {
+    "wall_s": 12.213212586999362,
+    "cpu_s": 11.464405000000001,
+    "peak_mib": 660.9609375,
+    "runs": [
+     {
+      "wall_s": 12.509712448000755,
+      "cpu_s": 11.668129,
+      "peak_mib": 660.9609375
+     },
+     {
+      "wall_s": 12.213212586999362,
+      "cpu_s": 11.464405000000001,
+      "peak_mib": 660.9609375
+     },
+     {
+      "wall_s": 11.747319220999998,
+      "cpu_s": 11.191134,
+      "peak_mib": 660.9609375
+     }
+    ]
+   },
+   "accuracy": {
+    "checks": [
+     {
+      "output": "recording features",
+      "subject": "FEAT-001.edf.parquet",
+      "n_values": 291,
+      "max_rel": 0.0,
+      "bit_identical": false,
+      "discrete_equal": true
+     }
+    ],
+    "summary": {
+     "n_checks": 1,
+     "worst_max_rel": 0.0,
+     "all_discrete_equal": true,
+     "values_compared": 291
+    }
+   }
+  }
+ ]
+}

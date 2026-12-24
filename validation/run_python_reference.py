@@ -9,7 +9,8 @@ saved as .npy/.json in DUMPDIR so the Rust port (`eeg4ai --dump`) can be compare
 import argparse, os, sys, json, time, pickle, glob, importlib.util, types
 import numpy as np
 
-REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+# the Python reference code base (HEP_parquet_generation.py, edf_cleaning.py, ...): $EEG4AI_PY_REFERENCE
+REPO = os.path.abspath(os.environ.get('EEG4AI_PY_REFERENCE') or os.path.join(os.path.dirname(__file__), '..', '..'))
 sys.path.insert(0, REPO)
 
 
@@ -20,6 +21,7 @@ def main():
     ap.add_argument('--workdir', required=True)
     ap.add_argument('--dump', default=None)
     ap.add_argument('--step-sec', type=int, default=5)
+    ap.add_argument('--no-dump', action='store_true', help='plain run (no intermediate capture), for timing')
     a = ap.parse_args()
     edf_root = os.path.abspath(a.edf_root)
     dump = os.path.abspath(a.dump or os.path.join(a.workdir, 'py_dump'))
@@ -33,6 +35,17 @@ def main():
     import yasa
 
     counter = {'n': 0}
+    if a.no_dump:
+        t0 = time.time()
+        H.process_patients_n1_stage_hep(edf_root=edf_root, step_sec=a.step_sec, stage=a.stage)
+        spec = importlib.util.spec_from_file_location('hep6', os.path.join(REPO, '6_hep_group_comparison.py'))
+        hep6 = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(hep6)
+        project = H.get_project_name(edf_root)
+        for p in sorted(glob.glob(os.path.join('pickles_sleep_stage', project, a.stage, '*.pkl'))):
+            hep6._process_patient_worker((p, os.path.basename(p).split(f'_{a.stage}_')[0], False, project))
+        print(json.dumps({'t_total': time.time() - t0}))
+        return
 
     def save(name, arr):
         np.save(os.path.join(dump, name + '.npy'), np.asarray(arr))
