@@ -4,7 +4,10 @@ body { font-family: "Charter", "Georgia", "DejaVu Serif", serif; font-size: 10.6
 header { text-align: center; margin: 10px 0 26px; }
 h1.title { font-family: "Helvetica Neue", Arial, sans-serif; font-size: 25pt; margin: 0 0 6px; letter-spacing: -0.3px; }
 p.subtitle { font-family: "Helvetica Neue", Arial, sans-serif; font-size: 14pt; color: #257de0; margin: 0 0 10px; font-weight: 600; }
-p.author, p.date { margin: 2px 0; color: #555; font-size: 10pt; }
+p.author { display: inline; margin: 0 6px; font-size: 11pt; color: #1d1d1f; }
+p.date { margin: 6px 0 0; color: #555; font-size: 10pt; }
+.affil { font-family: "Helvetica Neue", Arial, sans-serif; font-size: 8.2pt; line-height: 1.4; color: #555; text-align: center; margin: -14px 0 18px; }
+.affil p { margin: 0; }
 h2 { font-family: "Helvetica Neue", Arial, sans-serif; font-size: 14pt; margin: 22px 0 8px; border-bottom: 1px solid #ddd; padding-bottom: 3px; }
 h3 { font-family: "Helvetica Neue", Arial, sans-serif; font-size: 11.5pt; margin: 16px 0 6px; }
 table { border-collapse: collapse; font-size: 8.6pt; margin: 10px 0; width: 100%; font-family: "Helvetica Neue", Arial, sans-serif; }

@@ -4,7 +4,9 @@
   <meta charset="utf-8" />
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <meta name="author" content="The eeg4ai contributors" />
+  <meta name="author" content="Nir Cafri1,3" />
+  <meta name="author" content="Felix Benninger2,3" />
+  <meta name="author" content="Pablo Blinder1,2" />
   <meta name="dcterms.date" content="2026-12-24" />
   <title>eeg4ai: Python-exact EEG analysis at native speed</title>
   <style>
@@ -31,9 +33,19 @@
 <h1 class="title">eeg4ai: Python-exact EEG analysis at native speed</h1>
 <p class="subtitle">A new baseline for EEG analysis by AI agents and LLM
 tools</p>
-<p class="author">The eeg4ai contributors</p>
+<p class="author">Nir Cafri<sup>1,3</sup></p>
+<p class="author">Felix Benninger<sup>2,3</sup></p>
+<p class="author">Pablo Blinder<sup>1,2</sup></p>
 <p class="date">2026-12-24</p>
 </header>
+<div class="affil">
+<p><sup>1</sup> Department of Neurobiology, School of Neurobiology,
+Biochemistry and Biophysics, George S. Wise Faculty of Life Sciences,
+Tel Aviv University, Tel Aviv, Israel · <sup>2</sup> Sagol School of
+Neuroscience, Tel Aviv University, Tel Aviv, Israel · <sup>3</sup>
+Department of Neurology, Rabin Medical Center, Beilinson Hospital and
+Tel Aviv University, Petah Tikva, Israel</p>
+</div>
 <h2 id="abstract">Abstract</h2>
 <p>EEG research runs on a mature Python stack: MNE-Python, YASA, PyPREP,
 AutoReject and NeuroKit2. That stack was built for a person at a
@@ -264,8 +276,9 @@ average);</li>
 <li><code>edf_cleaning</code> (whole-recording cleaning and
 features).</li>
 </ul>
-<p>eeg4ai runs the same steps
-(<code>--reference-channels --no-cfar --skip-features</code>).</p>
+<p>eeg4ai runs the same steps, with its own additions to the pipeline
+turned off (<code>--reference-channels --skip-features</code> and no
+extra HEP cleaning).</p>
 <p>For each side we measure:</p>
 <ul>
 <li><strong>wall time</strong>, including Python’s interpreter
@@ -376,8 +389,8 @@ imports), eeg4ai is still 6.8× faster.</li>
 is still 3.4× faster than Python.</li>
 <li><strong>Full analysis.</strong> With everything enabled, eeg4ai
 still finishes before Python finishes the reduced pipeline. Everything
-means patient-specific CFAR, about 500 research features, HRV,
-brain–heart coupling, figures, the dashboard and CSV.</li>
+means about 500 research features, HRV, brain–heart coupling, figures,
+the dashboard and CSV.</li>
 <li><strong>At study scale.</strong> Extrapolating linearly, sleep-stage
 processing of 1,000 overnight recordings on one 4-core machine drops
 from about 47 hours to about 8 hours.</li>
@@ -398,29 +411,7 @@ polarity flips. In <code>--exact</code> mode the cleaned signals are
 bit-identical. The HEP and ECG-locked averages differ by at most 5e-15,
 about 25 times float64 machine epsilon, which comes from the summation
 order inside the averaging.</p>
-<h2 id="beyond-the-reference-patient-specific-cfar">5. Beyond the
-reference: patient-specific CFAR</h2>
-<p>eeg4ai’s default HEP pipeline goes beyond the reference with a
-<strong>patient-specific cardiac-field artifact removal
-(CFAR)</strong>:</p>
-<ol type="1">
-<li>The scalp topography of each subject’s cardiac field is estimated
-from their own ECG-locked EEG average, as its first spatial singular
-vector.</li>
-<li>That pattern is projected out of the EEG before the heartbeat-evoked
-potential is averaged [9].</li>
-</ol>
-<p>The uncleaned, Python-identical HEP is always kept next to the
-cleaned one, and the CFAR effect is reported per subject (CFA r² before
-and after, and the fraction of EEG variance removed).</p>
-<figure>
-<img src="../img/cfar-light.png"
-alt="Patient-specific CFAR: the subject’s cardiac-field topography (left) and per-channel CFA r² before and after removal (right)." />
-<figcaption aria-hidden="true">Patient-specific CFAR: the subject’s
-cardiac-field topography (left) and per-channel CFA r² before and after
-removal (right).</figcaption>
-</figure>
-<h2 id="a-baseline-for-agent-driven-eeg-analysis">6. A baseline for
+<h2 id="a-baseline-for-agent-driven-eeg-analysis">5. A baseline for
 agent-driven EEG analysis</h2>
 <p>We propose eeg4ai as <strong>the new baseline for EEG analysis
 performed by AI agents and LLM tools</strong>. Three properties make
@@ -446,7 +437,7 @@ EEG researchers to use eeg4ai’s outputs as the common format against
 which agent-generated analyses are compared. When an agent reports an
 EEG result, the question “would the reference pipeline have produced the
 same number?” should have a checkable answer.</p>
-<h2 id="limitations">7. Limitations</h2>
+<h2 id="limitations">6. Limitations</h2>
 <ul>
 <li>The end-to-end comparison uses synthetic recordings, so that the
 benchmark can be redistributed and reproduced. Real recordings exercise
@@ -462,7 +453,7 @@ exact path and get the smaller gain.</li>
 research code that is not distributed with eeg4ai. The comparison
 scripts are, and they run against any copy of it.</li>
 </ul>
-<h2 id="availability">8. Availability</h2>
+<h2 id="availability">7. Availability</h2>
 <p>eeg4ai is open source under MIT or Apache-2.0 at <a
 href="https://github.com/nircaf/eeg4ai"
 class="uri">https://github.com/nircaf/eeg4ai</a>. The benchmark, its raw
@@ -491,9 +482,6 @@ website. <em>NeuroImage</em> 198:181–197 (2019).</li>
 <li>Ablin P, Cardoso J-F, Gramfort A. Faster independent component
 analysis by preconditioning with Hessian approximations. <em>IEEE
 Transactions on Signal Processing</em> 66(15):4040–4049 (2018).</li>
-<li>Park HD, Blanke O. Heartbeat-evoked cortical responses: underlying
-mechanisms, functional roles, and methodological considerations.
-<em>NeuroImage</em> 197:502–511 (2019).</li>
 <li>Kemp B, et al. A simple format for exchange of digitized polygraphic
 recordings. <em>Electroencephalography and Clinical Neurophysiology</em>
 82:391–393 (1992).</li>

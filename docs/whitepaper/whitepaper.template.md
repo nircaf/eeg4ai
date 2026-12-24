@@ -1,9 +1,19 @@
 ---
 title: "eeg4ai: Python-exact EEG analysis at native speed"
 subtitle: "A new baseline for EEG analysis by AI agents and LLM tools"
-author: "The eeg4ai contributors"
+author:
+  - "Nir Cafri^1,3^"
+  - "Felix Benninger^2,3^"
+  - "Pablo Blinder^1,2^"
 date: "{date}"
 ---
+
+::: affil
+^1^ Department of Neurobiology, School of Neurobiology, Biochemistry and Biophysics, George S. Wise Faculty of Life
+Sciences, Tel Aviv University, Tel Aviv, Israel · ^2^ Sagol School of Neuroscience, Tel Aviv University, Tel Aviv,
+Israel · ^3^ Department of Neurology, Rabin Medical Center, Beilinson Hospital and Tel Aviv University, Petah Tikva,
+Israel
+:::
 
 ## Abstract
 
@@ -156,7 +166,8 @@ third.
 - the HEP worker (R-peaks, heartbeat-evoked potential, ECG-locked average);
 - `edf_cleaning` (whole-recording cleaning and features).
 
-eeg4ai runs the same steps (`--reference-channels --no-cfar --skip-features`).
+eeg4ai runs the same steps, with its own additions to the pipeline turned off (`--reference-channels --skip-features`
+and no extra HEP cleaning).
 
 For each side we measure:
 - **wall time**, including Python's interpreter start-up;
@@ -184,8 +195,7 @@ EEG channels, 256–512 Hz, with 50 or 60 Hz line noise.
   start-up (interpreter and imports), eeg4ai is still {compute_speedup}× faster.
 - **One thread.** Restricted to a single thread, eeg4ai is still {one_thread_speedup}× faster than Python.
 - **Full analysis.** With everything enabled, eeg4ai still finishes before Python finishes the reduced pipeline.
-  Everything means patient-specific CFAR, about 500 research features, HRV, brain–heart coupling, figures, the
-  dashboard and CSV.
+  Everything means about 500 research features, HRV, brain–heart coupling, figures, the dashboard and CSV.
 - **At study scale.** Extrapolating linearly, sleep-stage processing of 1,000 overnight recordings on one 4-core
   machine drops from about {study_py_h} hours to about {study_e4_h} hours.
 
@@ -198,20 +208,7 @@ HEP polarity flips. In `--exact` mode the cleaned signals are bit-identical. The
 at most {worst_exact}, about 25 times float64 machine epsilon, which comes from the summation order inside the
 averaging.
 
-## 5. Beyond the reference: patient-specific CFAR
-
-eeg4ai's default HEP pipeline goes beyond the reference with a **patient-specific cardiac-field artifact removal
-(CFAR)**:
-1. The scalp topography of each subject's cardiac field is estimated from their own ECG-locked EEG average, as its
-   first spatial singular vector.
-2. That pattern is projected out of the EEG before the heartbeat-evoked potential is averaged [9].
-
-The uncleaned, Python-identical HEP is always kept next to the cleaned one, and the CFAR effect is reported per
-subject (CFA r² before and after, and the fraction of EEG variance removed).
-
-![Patient-specific CFAR: the subject's cardiac-field topography (left) and per-channel CFA r² before and after removal (right).](../img/cfar-light.png)
-
-## 6. A baseline for agent-driven EEG analysis
+## 5. A baseline for agent-driven EEG analysis
 
 We propose eeg4ai as **the new baseline for EEG analysis performed by AI agents and LLM tools**. Three properties
 make that case:
@@ -230,7 +227,7 @@ We invite tool builders to expose eeg4ai to their agents. We invite EEG research
 common format against which agent-generated analyses are compared. When an agent reports an EEG result, the question
 "would the reference pipeline have produced the same number?" should have a checkable answer.
 
-## 7. Limitations
+## 6. Limitations
 
 - The end-to-end comparison uses synthetic recordings, so that the benchmark can be redistributed and reproduced.
   Real recordings exercise more of the decision logic (more bad channels, more rejected epochs). The per-stage tests
@@ -241,7 +238,7 @@ common format against which agent-generated analyses are compared. When an agent
 - The Python reference pipeline used for the head-to-head benchmark is research code that is not distributed with
   eeg4ai. The comparison scripts are, and they run against any copy of it.
 
-## 8. Availability
+## 7. Availability
 
 eeg4ai is open source under MIT or Apache-2.0 at <https://github.com/nircaf/eeg4ai>. The benchmark, its raw
 results and the scripts that produced every figure in this paper are in `bench/` and `docs/`.
@@ -256,5 +253,4 @@ results and the scripts that produced every figure in this paper are in `bench/`
 6. Makowski D, et al. NeuroKit2: a Python toolbox for neurophysiological signal processing. *Behavior Research Methods* 53:1689–1696 (2021).
 7. Pion-Tonachini L, Kreutz-Delgado K, Makeig S. ICLabel: an automated electroencephalographic independent component classifier, dataset, and website. *NeuroImage* 198:181–197 (2019).
 8. Ablin P, Cardoso J-F, Gramfort A. Faster independent component analysis by preconditioning with Hessian approximations. *IEEE Transactions on Signal Processing* 66(15):4040–4049 (2018).
-9. Park HD, Blanke O. Heartbeat-evoked cortical responses: underlying mechanisms, functional roles, and methodological considerations. *NeuroImage* 197:502–511 (2019).
-10. Kemp B, et al. A simple format for exchange of digitized polygraphic recordings. *Electroencephalography and Clinical Neurophysiology* 82:391–393 (1992).
+9. Kemp B, et al. A simple format for exchange of digitized polygraphic recordings. *Electroencephalography and Clinical Neurophysiology* 82:391–393 (1992).
