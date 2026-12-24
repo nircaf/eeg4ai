@@ -229,7 +229,8 @@ fn load_and_preprocess_split(path: &Path) -> Result<(Raw, Option<Deferred>)> {
     let k = sf / 256.0;
     let pow2_rate = k >= 1.0 && k.fract() == 0.0 && (k as usize).is_power_of_two();
     if !pow2_rate || n_cand == 0 || !defer.iter().any(|&d| d) || defer.iter().all(|&d| d) {
-        return Ok((load_and_preprocess(path)?, None)); // re-read: the full path renames after filtering
+        drop(raw); // free this copy before the full path re-reads (it renames after filtering)
+        return Ok((load_and_preprocess(path)?, None));
     }
     let names = raw.ch_names.clone();
     let types_post = raw.ch_types.clone();

@@ -230,12 +230,16 @@ channels over the segment ±300 s, not over the whole recording (`EEG4AI_DEFER_P
 Differences from `--exact` (and therefore from Python) on the benchmark recordings. Every discrete output (bad
 channels, rejected epochs, R-peaks, segment choice) was identical in every case.
 
-| padding | SYN2 wall time | cleaned segment, median rel. | cleaned segment, max rel. | HEP max rel. |
-|---|---:|---:|---:|---:|
-| 30 s | 12.9 s | – | – | 9e-8 |
-| 120 s | 11.8 s | – | – | 4.9e-8 |
-| **300 s (default)** | 12.3 s | 5e-10 | 4e-6 (edge samples) | ≤ 1e-8 |
-| `--exact` | 19.0 s | 0 | 0 | 0 (vs exact) |
+| padding | cleaned segment, median rel. | cleaned segment, max rel. | HEP max rel. |
+|---|---:|---:|---:|
+| 30 s | – | – | 9e-8 |
+| 120 s | – | – | 4.9e-8 |
+| **300 s (default)** | 5e-10 | 4e-6 to 1.1e-5 (edge samples) | ≤ 2e-7 |
+| `--exact` | 0 | 0 | 0 |
+
+In the head-to-head benchmark ([bench/results.md](bench/results.md)) the default mode takes 9.5 s on SYN2 (2.5 h,
+19 EEG channels), against 14.2 s with `--exact` and 69 s for Python. Peak memory is 1.7 GiB, against 1.8 GiB and
+4.1 GiB.
 
 The largest differences sit in the first and last few samples of the segment, on channels that are interpolated
 afterwards. They are 1,000 times below the 99.9 % accuracy bar. `--exact` keeps the bit-identical full-length path

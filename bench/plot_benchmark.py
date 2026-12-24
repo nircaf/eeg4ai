@@ -58,6 +58,48 @@ def fig_speed(res, mode):
     fig.savefig(IMG / f"speed-{mode}.png"); plt.close(fig)
 
 
+def agreement(worst):
+    """'99.9991 %'-style agreement from the worst relative difference (digits up to the first non-9)."""
+    import math
+    if worst <= 0:
+        return "100 %"
+    d = max(2, min(10, int(math.floor(-math.log10(worst))) - 1))
+    return f"≥ {math.floor((1 - worst) * 100 * 10**d) / 10**d:.{d}f} %"
+
+
+def fig_headline(res, mode):
+    """Three big before/after panels (total wall time, CPU time, peak memory) plus the accuracy line."""
+    t = THEMES[mode]; style(t)
+    W = res["workloads"]
+    tot = lambda side, k: sum(w[side][k] for w in W)
+    peak = lambda side: max(w[side]["peak_mib"] for w in W) / 1024
+    panels = [("Total time", tot("python", "wall_s"), tot("eeg4ai", "wall_s"), "s", "faster"),
+              ("CPU time", tot("python", "cpu_s"), tot("eeg4ai", "cpu_s"), "s", "less compute"),
+              ("Peak memory", peak("python"), peak("eeg4ai"), "GiB", "less memory")]
+    fig, axes = plt.subplots(1, 3, figsize=(13.5, 4.3), dpi=DPI)
+    for ax, (title, p, r, unit, word) in zip(axes, panels):
+        ax.bar([0, 1], [p, r], width=0.62, color=[t["s2"], t["s1"]])
+        fmtv = (lambda v: f"{v:.1f} {unit}") if unit == "GiB" else (lambda v: f"{v:,.0f} {unit}")
+        ax.text(0, p * 1.02, fmtv(p), ha="center", va="bottom", fontsize=13, color=t["text2"])
+        ax.text(1, r * 1.02 + p * 0.02, fmtv(r), ha="center", va="bottom", fontsize=13, color=t["text"], fontweight="bold")
+        ax.set_xticks([0, 1], ["Python", "eeg4ai"], fontsize=13)
+        ax.tick_params(axis="x", length=0)
+        ax.set_yticks([]); ax.grid(False)
+        ax.spines["bottom"].set_visible(True)
+        ax.set_ylim(0, p * 1.28)
+        ax.set_title(f"{p / r:.1f}× {word}", fontsize=22, fontweight="bold", color=t["s1"], loc="center", pad=14)
+        ax.text(0.5, -0.2, title, transform=ax.transAxes, ha="center", fontsize=12, color=t["text2"])
+    a = [w["accuracy"]["summary"] for w in W]
+    worst = max(x["worst_max_rel"] for x in a)
+    n = sum(x["values_compared"] for x in a)
+    same = all(x["all_discrete_equal"] for x in a)
+    fig.text(0.5, 0.015, f"Same results as Python: {n / 1e6:.0f} million output values compared, worst difference {worst:.0e} relative "
+             f"({agreement(worst)} agreement){', every discrete decision identical' if same else ''}.",
+             ha="center", fontsize=12, color=t["text"])
+    fig.subplots_adjust(left=0.03, right=0.97, top=0.8, bottom=0.2, wspace=0.25)
+    fig.savefig(IMG / f"headline-{mode}.png"); plt.close(fig)
+
+
 def fig_accuracy(res, mode):
     t = THEMES[mode]; style(t)
     pools = {}
@@ -94,32 +136,44 @@ def fig_accuracy(res, mode):
 
     # max relative difference per output type, log scale, against float precision references
     ax = fig.add_subplot(gs[1, :])
-    groups = {}
-    for w in res["workloads"]:
-        for c in w["accuracy"]["checks"]:
-            if c.get("max_rel") is None or c["output"] == "R-peaks":
-                continue
-            groups.setdefault(c["output"], []).append(c["max_rel"])
+    def collect(key):
+        g = {}
+        for w in res["workloads"]:
+            for c in w.get(key, {}).get("checks", []):
+                if c.get("max_rel") is not None and c["output"] != "R-peaks":
+                    g.setdefault(c["output"], []).append(c["max_rel"])
+        return g
+    groups, gex = collect("accuracy"), collect("accuracy_exact")
     names = list(groups)
     floor = 1e-17
     eps64, eps32 = np.finfo(np.float64).eps, np.finfo(np.float32).eps
     ax.axvspan(floor, eps64 * 10, color=t["shade"], zorder=0)
+    ax.axvspan(1e-3, 1, color=t["shade"], zorder=0)
     ax.axvline(eps64, color=t["text2"], lw=1, ls=(0, (3, 3)))
     ax.axvline(eps32, color=t["text2"], lw=1, ls=(0, (3, 3)))
     ax.text(eps64 * 1.3, len(names) - 0.45, "float64 machine ε", fontsize=9, color=t["text2"])
     ax.text(eps32 * 1.3, len(names) - 0.45, "float32 machine ε", fontsize=9, color=t["text2"])
-    ax.text(floor * 1.4, -0.5, "round-off (≤ 10 ε)", fontsize=9, color=t["text2"])
+    ax.text(floor * 1.4, -0.55, "round-off (≤ 10 ε)", fontsize=9, color=t["text2"])
+    ax.text(1.3e-3, -0.55, "below 99.9 %", fontsize=9, color=t["text2"])
     for j, n in enumerate(names):
+        y0 = len(names) - 1 - j
+        for g, dy, filled in ((groups, 0.13, True), (gex, -0.13, False)):
+            if n not in g:
+                continue
+            v = np.maximum(np.array(g[n]), floor * 1.5)
+            ax.scatter(v, np.full(len(v), y0 + dy) + np.linspace(-0.06, 0.06, len(v)), s=46, zorder=3,
+                       color=t["s1"] if filled else t["bg"], edgecolor=t["s1"] if not filled else t["bg"], lw=1.5)
         v = np.array(groups[n])
-        exact = int((v == 0).sum())
-        vv = np.maximum(v, floor * 1.5)
-        ax.scatter(vv, np.full(len(vv), len(names) - 1 - j) + np.linspace(-0.12, 0.12, len(vv)), s=46,
-                   color=t["s1"], edgecolor=t["bg"], lw=1.5, zorder=3)
-        lbl = f"worst {v.max():.0e}" if v.max() > 0 else "difference 0 (identical)"
-        if exact and v.max() > 0:
-            lbl += f" · {exact}/{len(v)} bit-identical"
-        ax.text(4e-6, len(names) - 1 - j, lbl, va="center", fontsize=10, color=t["text"], fontweight="bold")
-    ax.set_xscale("log"); ax.set_xlim(floor, 1e-1)
+        lbl = f"worst {v.max():.0e}" if v.max() > 0 else "0 (identical)"
+        if n in gex:
+            ve = np.array(gex[n])
+            lbl += f"  ·  --exact {ve.max():.0e}" if ve.max() > 0 else "  ·  --exact 0"
+        ax.text(1.02, y0, lbl, va="center", fontsize=10, color=t["text"], fontweight="bold",
+                transform=ax.get_yaxis_transform())
+    ax.scatter([], [], s=46, color=t["s1"], label="default (segment-local)")
+    ax.scatter([], [], s=46, color=t["bg"], edgecolor=t["s1"], lw=1.5, label="--exact")
+    ax.legend(loc="upper left", bbox_to_anchor=(1.01, 0.02), ncol=1, frameon=False, fontsize=9.5)
+    ax.set_xscale("log"); ax.set_xlim(floor, 1)
     ax.set_yticks(range(len(names))[::-1], names, fontsize=10); ax.tick_params(axis="y", length=0)
     ax.set_ylim(-0.7, len(names) - 0.2)
     ax.grid(axis="y", visible=False)
@@ -129,6 +183,8 @@ def fig_accuracy(res, mode):
     fig.suptitle(f"eeg4ai vs Python on {n:,} output values: every point on the identity line", x=0.01, ha="left",
                  fontsize=13, fontweight="bold", y=0.99)
     fig.subplots_adjust(left=0.15, right=0.98, top=0.9, bottom=0.08)
+    pos = ax.get_position()
+    ax.set_position([pos.x0, pos.y0, pos.width * 0.74, pos.height])
     fig.savefig(IMG / f"accuracy-{mode}.png"); plt.close(fig)
 
 
@@ -161,15 +217,18 @@ def readme_block(res):
     """The README benchmark table and bullet points, from the results."""
     W = res["workloads"]
     gib = lambda m: f"{m / 1024:.1f}"
-    rows = ["| workload (synthetic PSG) | Python | eeg4ai | faster | CPU time | peak memory (GiB) | worst difference |",
-            "|---|---:|---:|---:|---:|---:|---:|"]
+    rows = ["| workload (synthetic PSG) | Python | eeg4ai | faster | CPU time | peak memory (GiB) | worst difference | `--exact` (difference) |",
+            "|---|---:|---:|---:|---:|---:|---:|---:|"]
+    e = lambda a: "0" if a == 0 else f"{a:.0e}"
     for w in W:
         p, r, a = w["python"], w["eeg4ai"], w["accuracy"]["summary"]["worst_max_rel"]
+        ex = (f"{w['eeg4ai_exact']['wall_s']:.1f} s ({e(w['accuracy_exact']['summary']['worst_max_rel'])})"
+              if "eeg4ai_exact" in w else "same")
         rows.append(f"| {name(w)} ({sub(w)}) | {p['wall_s']:.1f} s | {r['wall_s']:.1f} s | **{p['wall_s'] / r['wall_s']:.1f}×** | "
-                    f"{p['cpu_s']:.0f} → {r['cpu_s']:.0f} s | {gib(p['peak_mib'])} → {gib(r['peak_mib'])} | {'0' if a == 0 else f'{a:.1e}'} |")
+                    f"{p['cpu_s']:.0f} → {r['cpu_s']:.0f} s | {gib(p['peak_mib'])} → {gib(r['peak_mib'])} | {e(a)} | {ex} |")
     pw, rw = sum(w["python"]["wall_s"] for w in W), sum(w["eeg4ai"]["wall_s"] for w in W)
     pc, rc = sum(w["python"]["cpu_s"] for w in W), sum(w["eeg4ai"]["cpu_s"] for w in W)
-    rows.append(f"| **total** | **{pw:.0f} s** | **{rw:.0f} s** | **{pw / rw:.1f}×** | **{pc:.0f} → {rc:.0f} s ({pc / rc:.1f}×)** | | |")
+    rows.append(f"| **total** | **{pw:.0f} s** | **{rw:.0f} s** | **{pw / rw:.1f}×** | **{pc:.0f} → {rc:.0f} s ({pc / rc:.1f}×)** | | | |")
     st = [w for w in W if w["workload"] == "run"]
     bul = []
     comp = [w["python"].get("compute_s") for w in W]
@@ -204,7 +263,7 @@ def update_readme(res):
 def main():
     res = json.load(open(sys.argv[1]))
     for mode in ("light", "dark"):
-        fig_speed(res, mode); fig_accuracy(res, mode)
+        fig_headline(res, mode); fig_speed(res, mode); fig_accuracy(res, mode)
     (HERE / "results.md").write_text(table(res))
     update_readme(res)
     slim = json.loads(json.dumps(res))

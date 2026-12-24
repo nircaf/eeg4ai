@@ -5,15 +5,30 @@
 **EEG analysis for researchers and AI agents, as one fast binary.**
 Raw recordings in (EDF, BrainVision or text). Cleaned EEG, research-ready feature tables, figures
 and a dashboard out. **The same numbers as the standard Python stack** (MNE · YASA · PyPREP · AutoReject ·
-NeuroKit2), to floating-point round-off. **3.7–23× faster, with less than half the CPU time and about 1.5× less memory.**
+NeuroKit2), **8× faster, with 3.4× less CPU time and half the memory.**
 
 ![Rust](https://img.shields.io/badge/Rust-stable-b7410e?logo=rust&logoColor=white)
-![Speed](https://img.shields.io/badge/vs_Python-5.7%C3%97_faster-f47230)
-![CPU](https://img.shields.io/badge/CPU-2.2%C3%97_less-f47230)
-![Python parity](https://img.shields.io/badge/Python_parity-%E2%89%A44e--15-2ea44f)
+![Speed](https://img.shields.io/badge/vs_Python-8.1%C3%97_faster-f47230)
+![CPU](https://img.shields.io/badge/CPU-3.4%C3%97_less-f47230)
+![Memory](https://img.shields.io/badge/memory-2%C3%97_less-f47230)
+![Python parity](https://img.shields.io/badge/agreement_with_Python-%E2%89%A599.998%25-2ea44f)
 ![Inputs](https://img.shields.io/badge/in-EDF%20%C2%B7%20BrainVision%20%C2%B7%20CSV-6a4ce2)
 ![Outputs](https://img.shields.io/badge/out-Parquet%20%C2%B7%20CSV%20%C2%B7%20SVG%20%C2%B7%20HTML-257de0)
 ![License](https://img.shields.io/badge/license-MIT%20%2F%20Apache--2.0-lightgrey)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/headline-dark.png">
+  <img src="docs/img/headline-light.png" width="100%" alt="Three big bar charts, Python against eeg4ai over five benchmark workloads. Total time: 314 s against 39 s, 8.1 times faster. CPU time: 414 s against 121 s, 3.4 times less compute. Peak memory: 4.1 GiB against 2.0 GiB, 2 times less memory. Caption: 26 million output values compared, worst difference 1e-5 relative, every discrete decision identical.">
+</picture>
+
+<sub>Head-to-head on the same machine and recordings, both sides doing the same work ([method](bench/), [white paper](docs/whitepaper/eeg4ai-whitepaper.pdf)).</sub>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/accuracy-dark.png">
+  <img src="docs/img/accuracy-light.png" width="100%" alt="Top: three scatter plots of eeg4ai against Python values for cleaned EEG samples, HEP waveforms and recording features; every point lies on the identity line. Bottom: worst relative difference per output. Default mode: cleaned EEG at most 1e-5, HEP 2e-7, ECG-locked average 5e-15, recording features identical. With --exact: cleaned EEG identical, HEP and ECG-locked averages at most 5e-15, floating-point round-off.">
+</picture>
+
+<sub>Accuracy: 26 million output values compared one by one with the Python pipeline. Every discrete decision (sleep stages, segment, bad channels, rejected epochs, R-peaks) is identical. `--exact` is bit-identical on the cleaned EEG.</sub>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/cfar_morph-dark.gif">
@@ -26,13 +41,14 @@ NeuroKit2), to floating-point round-off. **3.7–23× faster, with less than hal
 
 ---
 
-**[Why](#why-eeg4ai)** · **[Benchmarks](#benchmarks-time-compute-accuracy)** · **[Install](#install)** · **[Quick start](#quick-start)** · **[Inputs](#inputs)** · **[What you get](#what-you-get)** · **[Pipeline](#the-pipeline)** · **[CFAR](#patient-specific-cfar)** · **[Validation](#validated-against-python)** · **[Agents](#for-ai-agents)** · **[Commands](#commands)** · **[License](#license)**
+**[White paper](docs/whitepaper/eeg4ai-whitepaper.pdf)** · **[Why](#why-eeg4ai)** · **[Benchmarks](#benchmarks-time-compute-accuracy)** · **[Install](#install)** · **[Quick start](#quick-start)** · **[Inputs](#inputs)** · **[What you get](#what-you-get)** · **[Pipeline](#the-pipeline)** · **[CFAR](#patient-specific-cfar)** · **[Validation](#validated-against-python)** · **[Agents](#for-ai-agents)** · **[Commands](#commands)** · **[License](#license)**
 
 ## Why eeg4ai
 
 - **One binary, no environment.** There is no Python, conda, MNE version pinning or model download. The sleep-staging and ICLabel models are compiled in.
-- **The same numbers as the Python tools you trust.** Cleaning, staging and feature code are numerical ports of MNE, YASA, PyPREP, AutoReject, NeuroKit2, NetworkX and SciPy's pocketfft. On the test recordings the cleaned signals are bit-identical and the waveforms agree to about 1e-15 ([VALIDATION.md](VALIDATION.md)).
-- **Fast and frugal.** Over the five benchmark workloads it is 5.7× faster in total than the Python pipeline, uses 2.2× less CPU time and 1.4–1.7× less peak memory. Whole-recording feature extraction is 23× faster. Re-computing features from saved cleaned data takes about 2 s per recording.
+- **The same numbers as the Python tools you trust.** Cleaning, staging and feature code are numerical ports of MNE, YASA, PyPREP, AutoReject, NeuroKit2, NetworkX and SciPy's pocketfft. Every discrete decision matches Python. Continuous outputs agree to at most 1e-5 relative by default, and with `--exact` the cleaned signals are bit-identical and the waveforms agree to about 1e-15 ([VALIDATION.md](VALIDATION.md)).
+- **Fast and frugal.** Over the five benchmark workloads it is 8.1× faster in total than the Python pipeline, uses 3.4× less CPU time and about half the peak memory. Whole-recording feature extraction is 31× faster. Re-computing features from saved cleaned data takes about 2 s per recording.
+- **Segment-local processing.** Channels that are only needed inside the analysed segment are filtered and resampled only there, on the exact full-length sample grid. This is the largest single saving. `--exact` turns it off for bit-for-bit audits ([details](VALIDATION.md#segment-local-processing-default-and---exact)).
 - **Research-ready output.** You get one row per subject with about 500 documented features and units in the metadata, as Parquet and CSV, plus figures and a self-contained dashboard.
 - **Made to be driven by agents.** Every run writes `manifest.json`, an index of what was produced. Tables carry their units and descriptions, and [AGENTS.md](AGENTS.md) maps tasks to commands.
 
@@ -44,42 +60,42 @@ the **same work**. Each figure is the median of 3 runs. [bench/](bench/) has the
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/speed-dark.png">
-  <img src="docs/img/speed-light.png" width="900" alt="Three bar charts comparing the Python reference with eeg4ai over five workloads. Wall time: eeg4ai is 3.7 to 22.7 times faster. CPU time: 1.6 to 7.9 times less. Peak memory: 1.4 to 1.7 times less.">
+  <img src="docs/img/speed-light.png" width="100%" alt="Three bar charts comparing the Python reference with eeg4ai per workload. Wall time: eeg4ai is 4.8 to 31 times faster. CPU time: 2.2 to 11 times less. Peak memory: 1.7 to 2.4 times less.">
 </picture>
 
 <!-- bench:start -->
-| workload (synthetic PSG) | Python | eeg4ai | faster | CPU time | peak memory (GiB) | worst difference |
-|---|---:|---:|---:|---:|---:|---:|
-| SYN · light sleep (1 rec · 2.0 h) | 45.3 s | 9.2 s | **4.9×** | 54 → 28 s | 2.2 → 1.5 | 3.6e-15 |
-| SYN · wake (1 rec · 2.0 h) | 45.7 s | 8.7 s | **5.3×** | 54 → 27 s | 2.2 → 1.4 | 4.1e-15 |
-| SYN2 · wake (1 rec · 2.5 h) | 74.1 s | 19.8 s | **3.7×** | 118 → 69 s | 4.4 → 2.7 | 5.4e-15 |
-| MULTI · light sleep (2 rec · 3.7 h) | 87.9 s | 23.6 s | **3.7×** | 126 → 80 s | 3.9 → 2.8 | 2.9e-15 |
-| FEAT · recording features (1 rec · 0.4 h) | 123.6 s | 5.3 s | **23.3×** | 122 → 16 s | 1.2 → 0.6 | 0 |
-| **total** | **377 s** | **67 s** | **5.7×** | **475 → 220 s (2.2×)** | | |
+| workload (synthetic PSG) | Python | eeg4ai | faster | CPU time | peak memory (GiB) | worst difference | `--exact` (difference) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| SYN · light sleep (1 rec · 2.0 h) | 35.5 s | 5.5 s | **6.5×** | 44 → 16 s | 2.2 → 1.0 | 9e-06 | 6.3 s (4e-15) |
+| SYN · wake (1 rec · 2.0 h) | 39.9 s | 6.3 s | **6.3×** | 49 → 19 s | 2.2 → 1.0 | 8e-06 | 7.4 s (4e-15) |
+| SYN2 · wake (1 rec · 2.5 h) | 69.2 s | 9.5 s | **7.3×** | 113 → 30 s | 4.1 → 1.7 | 4e-06 | 14.2 s (5e-15) |
+| MULTI · light sleep (2 rec · 3.7 h) | 68.4 s | 14.3 s | **4.8×** | 103 → 47 s | 4.0 → 2.0 | 1e-05 | 13.4 s (3e-15) |
+| FEAT · recording features (1 rec · 0.4 h) | 100.6 s | 3.2 s | **31.4×** | 105 → 9 s | 1.2 → 0.7 | 0 | same |
+| **total** | **314 s** | **39 s** | **8.1×** | **414 → 121 s (3.4×)** | | | |
 
-- **Leaving out Python's start-up** (interpreter and imports), eeg4ai is still **4.8× faster**.
-- **On a single thread** eeg4ai is still 2.4× faster and uses 3.1× less CPU time, at 0.6–1.8 GiB peak memory.
-- **With everything switched on,** eeg4ai is still 3.1–5.3× faster than Python doing only staging, cleaning and HEP. Everything means patient-specific CFAR, about 500 research features, HRV, brain–heart coupling, figures, the dashboard and CSV.
-- **At study scale:** extrapolating the measured per-hour rates linearly, sleep-stage processing of 1,000 overnight (8 h) recordings on one 4-core machine takes about 55 hours in Python and about 13 hours in eeg4ai.
+- **Leaving out Python's start-up** (interpreter and imports), eeg4ai is still **6.8× faster**.
+- **On a single thread** eeg4ai is still 3.4× faster and uses 4.5× less CPU time, at 0.7–1.2 GiB peak memory.
+- **With everything switched on,** eeg4ai is still 4.4–5.4× faster than Python doing only staging, cleaning and HEP. Everything means patient-specific CFAR, about 500 research features, HRV, brain–heart coupling, figures, the dashboard and CSV.
+- **At study scale:** extrapolating the measured per-hour rates linearly, sleep-stage processing of 1,000 overnight (8 h) recordings on one 4-core machine takes about 47 hours in Python and about 8 hours in eeg4ai.
 <!-- bench:end -->
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/img/accuracy-dark.png">
-  <img src="docs/img/accuracy-light.png" width="900" alt="Top: three scatter plots of eeg4ai against Python values for cleaned EEG samples, HEP waveforms and recording features; every point lies on the identity line. Bottom: worst relative difference per output: cleaned EEG and recording features identical, HEP and ECG-locked averages at most 5e-15, about 25 times float64 machine epsilon and 20 million times smaller than float32 precision.">
-</picture>
 
 Across the benchmark, **26 million output values** were compared one by one:
 
 | output | compared | result |
 |---|---|---|
-| cleaned EEG segments | every sample, plus channel names and types | **bit-identical** (difference exactly 0) |
-| HEP waveforms and ECG-locked averages | every value, plus channel order and polarity flips | ≤ 5.4e-15 relative (round-off in the averaging) |
+| cleaned EEG segments | every sample, plus channel names and types | ≤ 1.1e-5 relative (largest at the segment's edge samples); **bit-identical** with `--exact` |
+| HEP waveforms and ECG-locked averages | every value, plus channel order and polarity flips | ≤ 2e-7 relative; ≤ 5.4e-15 with `--exact` (round-off in the averaging) |
 | R-peaks | every sample index | identical |
 | recording feature rows | every column | identical |
 | staging, segment choice, bad channels, rejected epochs | per decision ([validation suite](VALIDATION.md)) | identical |
 
-A relative difference of 5e-15 means the values agree in their first 14 significant digits. That is far below
-any EEG amplifier's resolution (typically 24-bit) and about 20 million times smaller than float32 precision.
+A relative difference of 1e-5 means the values agree in their first 5 significant digits (99.999 %), far
+below the noise floor of any EEG recording, and only at a few edge samples of the segment. With `--exact`
+the agreement is 5e-15 (14 digits), about 20 million times smaller than float32 precision.
+
+The full write-up of the method, the benchmark and why we see this as the new baseline for agent-driven EEG analysis
+is the [white paper](docs/whitepaper/eeg4ai-whitepaper.pdf) ([HTML](docs/whitepaper/eeg4ai-whitepaper.html),
+[Markdown](docs/whitepaper/eeg4ai-whitepaper.md)).
 
 ## Install
 
@@ -227,8 +243,8 @@ The step is on by default. The uncleaned HEP is always kept (`hepraw_*`, `kind =
 
 | check, on every test recording and stage | result |
 |---|---|
-| cleaned signal vs Python | **bit-identical** |
-| HEP and ECG-HEP waveforms | ≤ 3.6e-15 relative |
+| cleaned signal vs Python | ≤ 1.1e-5 relative by default; **bit-identical** with `--exact` |
+| HEP and ECG-HEP waveforms | ≤ 2e-7 relative by default; ≤ 5.4e-15 with `--exact` |
 | R-peaks, bad channels, rejected epochs, chosen segment, log lines | identical |
 | recording-level feature rows | identical columns, dtypes and values |
 

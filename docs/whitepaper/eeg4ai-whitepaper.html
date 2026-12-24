@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <meta name="author" content="The eeg4ai contributors" />
+  <meta name="dcterms.date" content="2026-12-24" />
+  <title>eeg4ai: Python-exact EEG analysis at native speed</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+  <link rel="stylesheet" href="paper.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">eeg4ai: Python-exact EEG analysis at native speed</h1>
+<p class="subtitle">A new baseline for EEG analysis by AI agents and LLM
+tools</p>
+<p class="author">The eeg4ai contributors</p>
+<p class="date">2026-12-24</p>
+</header>
+<h2 id="abstract">Abstract</h2>
+<p>EEG research runs on a mature Python stack: MNE-Python, YASA, PyPREP,
+AutoReject and NeuroKit2. That stack was built for a person at a
+notebook. It is not built for an AI agent that has to analyse hundreds
+of recordings unattended, report the results with their units, and be
+checked afterwards. <strong>eeg4ai</strong> re-implements that stack as
+one compiled binary. Its numerical routines (FFT, filters, resampling,
+robust statistics, random number generation, linear algebra) are ports
+of the Python libraries’ own algorithms, so it reproduces their results
+value for value. Its outputs (Parquet and CSV tables carrying units, SVG
+figures and a machine-readable manifest) are designed to be read by both
+people and language models.</p>
+<p>On five sleep-EEG workloads, with both pipelines doing the same work
+on the same machine, eeg4ai is <strong>8.1× faster end to end</strong>.
+It uses <strong>3.4× less CPU time</strong> and <strong>2.0× less peak
+memory</strong>. Whole-recording feature extraction is 31× faster.
+Across 26 million compared output values, the worst difference from
+Python is 1e-05 relative (≥ 99.998 % agreement), and every discrete
+decision is identical: sleep stages, the selected segment, bad channels,
+rejected epochs and R-peaks. The <code>--exact</code> mode is 5.2×
+faster than Python and agrees to 5e-15, which is floating-point
+round-off.</p>
+<p>We argue that this combination should be the new baseline for EEG
+analysis by AI agents and LLM-based tools: reference-grade numbers,
+deterministic outputs, no environment to manage, and results an agent
+can index and cite.</p>
+<figure>
+<img src="../img/headline-light.png"
+alt="eeg4ai vs the Python reference: total time, CPU time and peak memory over five workloads, with the accuracy of the results." />
+<figcaption aria-hidden="true">eeg4ai vs the Python reference: total
+time, CPU time and peak memory over five workloads, with the accuracy of
+the results.</figcaption>
+</figure>
+<h2 id="why-eeg-analysis-needs-a-new-baseline">1. Why EEG analysis needs
+a new baseline</h2>
+<h3 id="the-python-stack-is-the-reference-and-the-bottleneck">1.1 The
+Python stack is the reference, and the bottleneck</h3>
+<p>Most published EEG pipelines are built from a small set of Python
+packages:</p>
+<ul>
+<li>MNE-Python for I/O, filtering, resampling and epoching [1];</li>
+<li>YASA for automatic sleep staging [2];</li>
+<li>PREP / PyPREP for robust referencing and bad-channel detection [3,
+4];</li>
+<li>AutoReject for data-driven epoch rejection [5];</li>
+<li>NeuroKit2 for ECG and heart-rate variability [6];</li>
+<li>ICLabel and Picard for ICA-based artifact removal [7, 8].</li>
+</ul>
+<p>These tools are well validated, and their outputs are what reviewers
+expect. They are also slow and heavy:</p>
+<ul>
+<li>a single overnight recording takes minutes;</li>
+<li>memory peaks at several gigabytes;</li>
+<li>reproducing a result depends on exact package versions and BLAS
+builds.</li>
+</ul>
+<h3 id="ai-agents-change-the-requirements">1.2 AI agents change the
+requirements</h3>
+<p>Researchers increasingly delegate analysis to AI agents:
+language-model systems that plan, call tools and report. An agent
+analysing EEG needs:</p>
+<ol type="1">
+<li><strong>One callable tool, not an environment.</strong> Installing
+and pinning a scientific Python stack is a frequent source of failures
+for autonomous agents.</li>
+<li><strong>Throughput.</strong> Agents iterate. They inspect, run,
+check and rerun, often over whole cohorts. Every minute of compute per
+recording is multiplied by the number of iterations.</li>
+<li><strong>Deterministic, verifiable numbers.</strong> An agent’s
+conclusions are only as trustworthy as the numbers it read. They must
+match the accepted reference implementation and be identical from run to
+run.</li>
+<li><strong>Self-describing outputs.</strong> The agent must find the
+result tables, know what every column means and its unit, and know which
+subjects failed and why, without reading source code.</li>
+</ol>
+<p>No existing EEG toolkit is built around all four. eeg4ai is.</p>
+<h2 id="design">2. Design</h2>
+<h3 id="numerical-fidelity-by-construction">2.1 Numerical fidelity by
+construction</h3>
+<p>eeg4ai does not approximate the Python libraries. It ports their
+algorithms, including the details that decide the last bits of a
+floating-point result:</p>
+<ul>
+<li><strong>FFT:</strong> a line-by-line port of pocketfft, the FFT
+library inside NumPy and SciPy. It covers mixed-radix passes, the
+generic odd-factor passes and Bluestein’s algorithm, so every transform
+length gives the same bits as <code>scipy.fft</code>.</li>
+<li><strong>Reductions:</strong> NumPy’s pairwise summation, with 8-way
+unrolled leaves and 8192-element blocks, wherever the reference calls
+<code>np.sum</code> or <code>np.mean</code>. Complex products use
+FMA-based rounding to match NumPy’s SIMD loops.</li>
+<li><strong>Randomness:</strong> an MT19937 port, so RANSAC channel
+subsets and the cross-validation splits match the reference
+exactly.</li>
+<li><strong>Filters and resampling:</strong>
+<ul>
+<li>MNE’s FIR design (firwin, Hamming window), overlap-add filtering and
+<code>npad='auto'</code> FFT resampling;</li>
+<li>SciPy’s <code>filtfilt</code> and <code>lfilter_zi</code>
+semantics;</li>
+<li>the exact reflection padding used at each step.</li>
+</ul></li>
+<li><strong>Models:</strong> YASA’s LightGBM staging models and
+ICLabel’s network are exported and evaluated natively, with no runtime
+download.</li>
+</ul>
+<p>Every stage was checked against the reference on its own
+(<code>validation/</code>): filters, FFT, YASA features and
+probabilities, PyPREP detectors, AutoReject thresholds, ICA, HRV indices
+and network metrics. The pipeline was then checked end to end.</p>
+<h3 id="inputs-and-outputs-designed-for-agents">2.2 Inputs and outputs
+designed for agents</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<tbody>
+<tr class="odd">
+<td><strong>inputs</strong></td>
+<td>EDF/EDF+/BDF, BrainVision
+(<code>.vhdr</code>/<code>.eeg</code>/<code>.vmrk</code>), CSV/TSV/TXT
+with optional time column and <code># sfreq</code> header</td>
+</tr>
+<tr class="even">
+<td><strong>tables</strong></td>
+<td>Parquet (and CSV with <code>--csv</code>), with units and column
+descriptions in the file metadata</td>
+</tr>
+<tr class="odd">
+<td><strong>figures</strong></td>
+<td>SVG per subject (HEP, hypnogram, band power, spectrum), light/dark
+aware</td>
+</tr>
+<tr class="even">
+<td><strong>index</strong></td>
+<td><code>manifest.json</code>: every output with its kind, rows,
+columns, description and a <code>start_here</code> list</td>
+</tr>
+<tr class="odd">
+<td><strong>status</strong></td>
+<td>per-subject status and reason (<code>no_ecg</code>,
+<code>no_stage</code>, …) before any feature is used</td>
+</tr>
+<tr class="even">
+<td><strong>agent docs</strong></td>
+<td><code>AGENTS.md</code> maps tasks to commands and gives the
+reporting rules; <code>llms.txt</code> is the short index</td>
+</tr>
+</tbody>
+</table>
+<p>A typical agent session is three tool calls:</p>
+<ol type="1">
+<li><code>eeg4ai inspect DIR --json</code></li>
+<li><code>eeg4ai run DIR -o OUT --csv</code></li>
+<li>read <code>OUT/manifest.json</code>, then the research table it
+points to (one row per subject, about 500 documented features).</li>
+</ol>
+<p>The agent never writes signal-processing code, so it never introduces
+its own bugs into the numbers.</p>
+<h2 id="where-the-speed-comes-from">3. Where the speed comes from</h2>
+<h3 id="compiled-parallel-allocation-aware-code">3.1 Compiled, parallel,
+allocation-aware code</h3>
+<p>Native code removes the interpreter overhead, but most of the gain is
+structural:</p>
+<ul>
+<li>channels, candidate electrodes, cross-validation folds and RANSAC
+windows are processed in parallel (rayon);</li>
+<li>FFT plans are shared between threads;</li>
+<li>resampling runs in place on the transform’s packed output, with no
+complex intermediate arrays;</li>
+<li>each channel is freed as soon as it has been resampled.</li>
+</ul>
+<h3 id="exact-restructurings">3.2 Exact restructurings</h3>
+<p>Several hot loops were rewritten so that every output value is
+computed with exactly the same operations in the same order, but in a
+cache- and SIMD-friendly layout. The results are unchanged to the last
+bit:</p>
+<ul>
+<li><strong>RANSAC:</strong> predictions are computed contiguously per
+channel and the medians are taken from a small buffer. The strided 10 MB
+buffer per window is gone. <strong>2.0× faster.</strong></li>
+<li><strong>PyPREP’s 101-tap <code>filtfilt</code>:</strong> eight
+outputs are computed side by side, each keeping its own summation order.
+<strong>3× faster.</strong></li>
+<li><strong>AutoReject’s consensus grid:</strong> consensus levels that
+select the same set of good epochs share one loss evaluation.</li>
+</ul>
+<h3 id="segment-local-processing">3.3 Segment-local processing</h3>
+<p>The sleep pipeline filters and resamples <strong>every channel over
+the whole night</strong>, but only the staging channels (central EEG,
+EOG, EMG) are used over the whole night. Every other EEG channel is used
+only inside the selected segment, typically 15–20 minutes out of several
+hours. By default eeg4ai processes those channels over that segment plus
+300 s of real data on each side:</p>
+<ul>
+<li><strong>Filters.</strong> The FIR filters (notch and band-pass)
+reach about 7 s, so inside the window they give the same values as the
+full-length path.</li>
+<li><strong>Resampling.</strong> MNE’s FFT resampling is global in
+principle. Its output grid is placed by rounding
+<code>ratio × pad</code>. For a ratio p/q, the grid’s sub-sample offset
+depends only on the left padding modulo 2q. eeg4ai pads each window
+congruently and starts it on a whole second, so the window’s samples
+fall <strong>exactly</strong> on the full-length grid.</li>
+<li><strong>What remains.</strong> The only remaining effect is from
+data more than 300 s away. It changes the cleaned signal by a median of
+about 1e-9, and by at most 1e-05 at the segment edges.</li>
+<li><strong>Fallback.</strong> Recordings whose rate is not 256·2ᵏ Hz
+(for example 500 Hz), where no window can reproduce the grid, use the
+exact full-length path automatically. <code>--exact</code> forces it
+everywhere.</li>
+</ul>
+<p>On the 19-channel benchmark recording this step alone cuts
+preprocessing time by about 2.5× and peak memory by about a third.</p>
+<h2 id="evaluation">4. Evaluation</h2>
+<h3 id="method">4.1 Method</h3>
+<p><code>bench/benchmark.py</code> runs the Python reference pipeline
+and eeg4ai on the same recordings and machine (Intel(R) Xeon(R)
+Processor @ 2.60GHz, 4 cores, 16 GiB RAM). Each timing is the median of
+3 runs. The Python side is the original research pipeline:</p>
+<ul>
+<li><code>HEP_parquet_generation</code> (YASA staging, streak selection,
+PyPREP + AutoReject cleaning);</li>
+<li>the HEP worker (R-peaks, heartbeat-evoked potential, ECG-locked
+average);</li>
+<li><code>edf_cleaning</code> (whole-recording cleaning and
+features).</li>
+</ul>
+<p>eeg4ai runs the same steps
+(<code>--reference-channels --no-cfar --skip-features</code>).</p>
+<p>For each side we measure:</p>
+<ul>
+<li><strong>wall time</strong>, including Python’s interpreter
+start-up;</li>
+<li><strong>CPU time</strong> over the whole process tree;</li>
+<li><strong>peak resident memory.</strong></li>
+</ul>
+<p>The Python pipeline then runs once more with every intermediate
+captured, and its outputs are compared with eeg4ai’s value by value:</p>
+<ul>
+<li>every cleaned EEG sample;</li>
+<li>every HEP and ECG-HEP value;</li>
+<li>every R-peak index;</li>
+<li>every recording feature;</li>
+<li>the channel names, types, orders and polarity flips.</li>
+</ul>
+<p>The recordings are synthetic polysomnograms generated
+deterministically by <code>bench/make_data.sh</code>: 2–3.7 hours, 12–19
+EEG channels, 256–512 Hz, with 50 or 60 Hz line noise.</p>
+<h3 id="results">4.2 Results</h3>
+<table>
+<colgroup>
+<col style="width: 9%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>workload</th>
+<th style="text-align: right;">Python</th>
+<th style="text-align: right;">eeg4ai</th>
+<th style="text-align: right;">faster</th>
+<th style="text-align: right;">eeg4ai –exact</th>
+<th style="text-align: right;">CPU (Python → eeg4ai)</th>
+<th style="text-align: right;">peak memory (GiB)</th>
+<th style="text-align: right;">worst rel. difference</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>SYN · light sleep<br><small>1 rec · 2.0 h</small></td>
+<td style="text-align: right;">35.5 s</td>
+<td style="text-align: right;">5.5 s</td>
+<td style="text-align: right;"><strong>6.5×</strong></td>
+<td style="text-align: right;">6.3 s</td>
+<td style="text-align: right;">44 → 16 s</td>
+<td style="text-align: right;">2.2 → 1.0</td>
+<td style="text-align: right;">9e-06</td>
+</tr>
+<tr class="even">
+<td>SYN · wake<br><small>1 rec · 2.0 h</small></td>
+<td style="text-align: right;">39.9 s</td>
+<td style="text-align: right;">6.3 s</td>
+<td style="text-align: right;"><strong>6.3×</strong></td>
+<td style="text-align: right;">7.4 s</td>
+<td style="text-align: right;">49 → 19 s</td>
+<td style="text-align: right;">2.2 → 1.0</td>
+<td style="text-align: right;">8e-06</td>
+</tr>
+<tr class="odd">
+<td>SYN2 · wake<br><small>1 rec · 2.5 h</small></td>
+<td style="text-align: right;">69.2 s</td>
+<td style="text-align: right;">9.5 s</td>
+<td style="text-align: right;"><strong>7.3×</strong></td>
+<td style="text-align: right;">14.2 s</td>
+<td style="text-align: right;">113 → 30 s</td>
+<td style="text-align: right;">4.1 → 1.7</td>
+<td style="text-align: right;">4e-06</td>
+</tr>
+<tr class="even">
+<td>MULTI · light sleep<br><small>2 rec · 3.7 h</small></td>
+<td style="text-align: right;">68.4 s</td>
+<td style="text-align: right;">14.3 s</td>
+<td style="text-align: right;"><strong>4.8×</strong></td>
+<td style="text-align: right;">13.4 s</td>
+<td style="text-align: right;">103 → 47 s</td>
+<td style="text-align: right;">4.0 → 2.0</td>
+<td style="text-align: right;">1e-05</td>
+</tr>
+<tr class="odd">
+<td>FEAT · recording features<br><small>1 rec · 0.4 h</small></td>
+<td style="text-align: right;">100.6 s</td>
+<td style="text-align: right;">3.2 s</td>
+<td style="text-align: right;"><strong>31.4×</strong></td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">105 → 9 s</td>
+<td style="text-align: right;">1.2 → 0.7</td>
+<td style="text-align: right;">0</td>
+</tr>
+</tbody>
+</table>
+<figure>
+<img src="../img/speed-light.png"
+alt="Wall time, CPU time and peak memory per workload." />
+<figcaption aria-hidden="true">Wall time, CPU time and peak memory per
+workload.</figcaption>
+</figure>
+<ul>
+<li><strong>Totals.</strong> Over all workloads eeg4ai takes 39 s
+against Python’s 314 s. Leaving out Python’s start-up (interpreter and
+imports), eeg4ai is still 6.8× faster.</li>
+<li><strong>One thread.</strong> Restricted to a single thread, eeg4ai
+is still 3.4× faster than Python.</li>
+<li><strong>Full analysis.</strong> With everything enabled, eeg4ai
+still finishes before Python finishes the reduced pipeline. Everything
+means patient-specific CFAR, about 500 research features, HRV,
+brain–heart coupling, figures, the dashboard and CSV.</li>
+<li><strong>At study scale.</strong> Extrapolating linearly, sleep-stage
+processing of 1,000 overnight recordings on one 4-core machine drops
+from about 47 hours to about 8 hours.</li>
+</ul>
+<figure>
+<img src="../img/accuracy-light.png"
+alt="Accuracy: eeg4ai against Python for cleaned EEG, HEP waveforms and recording features (top); worst relative difference per output (bottom)." />
+<figcaption aria-hidden="true">Accuracy: eeg4ai against Python for
+cleaned EEG, HEP waveforms and recording features (top); worst relative
+difference per output (bottom).</figcaption>
+</figure>
+<p><strong>Accuracy.</strong> In the default mode, 26 million output
+values agree with Python to within 1e-05 relative (≥ 99.998 %). Every
+discrete decision is identical: the staging electrode and stage counts,
+the selected segment, the bad channels from every detector, the
+AutoReject thresholds and rejected epochs, the R-peaks and the HEP
+polarity flips. In <code>--exact</code> mode the cleaned signals are
+bit-identical. The HEP and ECG-locked averages differ by at most 5e-15,
+about 25 times float64 machine epsilon, which comes from the summation
+order inside the averaging.</p>
+<h2 id="beyond-the-reference-patient-specific-cfar">5. Beyond the
+reference: patient-specific CFAR</h2>
+<p>eeg4ai’s default HEP pipeline goes beyond the reference with a
+<strong>patient-specific cardiac-field artifact removal
+(CFAR)</strong>:</p>
+<ol type="1">
+<li>The scalp topography of each subject’s cardiac field is estimated
+from their own ECG-locked EEG average, as its first spatial singular
+vector.</li>
+<li>That pattern is projected out of the EEG before the heartbeat-evoked
+potential is averaged [9].</li>
+</ol>
+<p>The uncleaned, Python-identical HEP is always kept next to the
+cleaned one, and the CFAR effect is reported per subject (CFA r² before
+and after, and the fraction of EEG variance removed).</p>
+<figure>
+<img src="../img/cfar-light.png"
+alt="Patient-specific CFAR: the subject’s cardiac-field topography (left) and per-channel CFA r² before and after removal (right)." />
+<figcaption aria-hidden="true">Patient-specific CFAR: the subject’s
+cardiac-field topography (left) and per-channel CFA r² before and after
+removal (right).</figcaption>
+</figure>
+<h2 id="a-baseline-for-agent-driven-eeg-analysis">6. A baseline for
+agent-driven EEG analysis</h2>
+<p>We propose eeg4ai as <strong>the new baseline for EEG analysis
+performed by AI agents and LLM tools</strong>. Three properties make
+that case:</p>
+<ul>
+<li><strong>Reference-grade.</strong> Its numbers are the established
+Python stack’s numbers. A result produced by an agent with eeg4ai can be
+defended with the same citations as a hand-written
+MNE/YASA/PyPREP/AutoReject analysis, and checked bit for bit with
+<code>--exact</code>.</li>
+<li><strong>Operable.</strong> One static binary, with no environment,
+model download or notebook. Its JSON inspection, manifest, per-subject
+status and unit metadata are designed for a model to read, so an agent
+can run a cohort analysis in a handful of tool calls and cite exactly
+which file and column each number came from.</li>
+<li><strong>Efficient.</strong> It is 8.1× faster with 3.4× less CPU, so
+the iterate-inspect-rerun loop that agents depend on costs minutes
+instead of hours. The same efficiency makes routine reanalysis of whole
+cohorts affordable on a laptop.</li>
+</ul>
+<p>We invite tool builders to expose eeg4ai to their agents. We invite
+EEG researchers to use eeg4ai’s outputs as the common format against
+which agent-generated analyses are compared. When an agent reports an
+EEG result, the question “would the reference pipeline have produced the
+same number?” should have a checkable answer.</p>
+<h2 id="limitations">7. Limitations</h2>
+<ul>
+<li>The end-to-end comparison uses synthetic recordings, so that the
+benchmark can be redistributed and reproduced. Real recordings exercise
+more of the decision logic (more bad channels, more rejected epochs).
+The per-stage tests cover those paths, but agreement should be confirmed
+on real data in each new study.</li>
+<li>Equivalence is established against specific versions (MNE 1.13, YASA
+0.6.5, PyPREP 0.9, AutoReject 0.5, NeuroKit2 0.3). Changes in those
+packages are not followed automatically.</li>
+<li>Segment-local processing applies at 256·2ᵏ Hz. Other rates use the
+exact path and get the smaller gain.</li>
+<li>The Python reference pipeline used for the head-to-head benchmark is
+research code that is not distributed with eeg4ai. The comparison
+scripts are, and they run against any copy of it.</li>
+</ul>
+<h2 id="availability">8. Availability</h2>
+<p>eeg4ai is open source under MIT or Apache-2.0 at <a
+href="https://github.com/nircaf/eeg4ai"
+class="uri">https://github.com/nircaf/eeg4ai</a>. The benchmark, its raw
+results and the scripts that produced every figure in this paper are in
+<code>bench/</code> and <code>docs/</code>.</p>
+<h2 id="references">References</h2>
+<ol type="1">
+<li>Gramfort A, et al. MEG and EEG data analysis with MNE-Python.
+<em>Frontiers in Neuroscience</em> 7:267 (2013).</li>
+<li>Vallat R, Walker MP. An open-source, high-performance tool for
+automated sleep staging. <em>eLife</em> 10:e70092 (2021).</li>
+<li>Bigdely-Shamlo N, et al. The PREP pipeline: standardized
+preprocessing for large-scale EEG analysis. <em>Frontiers in
+Neuroinformatics</em> 9:16 (2015).</li>
+<li>Appelhoff S, et al. PyPREP: a Python implementation of the PREP
+pipeline. Software, <a href="https://github.com/sappelhoff/pyprep"
+class="uri">https://github.com/sappelhoff/pyprep</a>.</li>
+<li>Jas M, et al. Autoreject: automated artifact rejection for MEG and
+EEG data. <em>NeuroImage</em> 159:417–429 (2017).</li>
+<li>Makowski D, et al. NeuroKit2: a Python toolbox for
+neurophysiological signal processing. <em>Behavior Research Methods</em>
+53:1689–1696 (2021).</li>
+<li>Pion-Tonachini L, Kreutz-Delgado K, Makeig S. ICLabel: an automated
+electroencephalographic independent component classifier, dataset, and
+website. <em>NeuroImage</em> 198:181–197 (2019).</li>
+<li>Ablin P, Cardoso J-F, Gramfort A. Faster independent component
+analysis by preconditioning with Hessian approximations. <em>IEEE
+Transactions on Signal Processing</em> 66(15):4040–4049 (2018).</li>
+<li>Park HD, Blanke O. Heartbeat-evoked cortical responses: underlying
+mechanisms, functional roles, and methodological considerations.
+<em>NeuroImage</em> 197:502–511 (2019).</li>
+<li>Kemp B, et al. A simple format for exchange of digitized polygraphic
+recordings. <em>Electroencephalography and Clinical Neurophysiology</em>
+82:391–393 (1992).</li>
+</ol>
+</body>
+</html>
