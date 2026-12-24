@@ -13,7 +13,7 @@
 use crate::discovery::{self, extract_patient_id, parse_segment_name};
 use crate::logging::Logger;
 use crate::output::{self, HepTable, SummaryRow};
-use crate::raw::Raw;
+use crate::raw::{ChType, Raw};
 use crate::stages::{self, HepOut};
 use crate::tracker::{now_iso, RunStatusTracker};
 use crate::{channels, raw};
@@ -85,15 +85,184 @@ pub fn value_counts_repr(x: &[String]) -> String {
 
 /// EDF read + `detect_line_frequency` + notch + band-pass + resample(256) + rename_channels.
 pub fn load_and_preprocess(path: &Path) -> Result<Raw> {
+    let t = Instant::now();
+    let prof = std::env::var_os("EEG4AI_PROFILE").is_some();
+    let lap = |what: &str| if prof { eprintln!("[profile] {what}: {:.2}s {}", t.elapsed().as_secs_f64(), crate::logging::mem_status()) };
     let mut raw = crate::formats::read_raw(path)?;
+    lap("read");
     let lf = channels::detect_line_frequency(&raw);
     let freqs = raw::arange(lf, raw.sfreq / 2.0, lf);
     raw.notch_filter(&freqs, None)?;
+    lap("notch");
     let h = raw.sfreq / 2.0 - 0.1;
     raw.filter(Some(0.5), Some(h), None)?;
+    lap("bandpass");
     raw.resample(256.0);
+    lap("resample");
     channels::rename_channels(&mut raw)?;
+    lap("rename");
     Ok(raw)
+}
+
+static EXACT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// `--exact`: process every channel over the whole recording, exactly like the Python reference
+/// (bit-identical outputs). Default: segment-local processing of the non-staging EEG channels.
+pub fn set_exact(on: bool) {
+    EXACT.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Real-data padding (s) on each side of the selected segment for the deferred channels. The FIR
+/// filters only reach ~7 s; the two FFT resamples are global, and their influence from data this far
+/// away is below 1e-6 of the signal (see VALIDATION.md, "Segment-local processing").
+fn defer_pad_s() -> f64 {
+    std::env::var("EEG4AI_DEFER_PAD").ok().and_then(|v| v.parse().ok()).unwrap_or(300.0)
+}
+
+/// EEG channels that staging does not use: kept unfiltered at the native rate and processed only
+/// around the selected segment (same steps, same order as the full-length path).
+struct Deferred {
+    raw: Raw,
+    /// channel types before renaming (they decide the filter picks and stim resampling, as in the full path)
+    types_pre: Vec<ChType>,
+    notch: Vec<f64>,
+    /// full channel order and types after renaming
+    names: Vec<String>,
+    /// detected unit scale of each staging candidate (prep_for_yasa multiplies every row by it)
+    scales: std::collections::HashMap<String, f64>,
+}
+
+impl Deferred {
+    /// The deferred channels for [start, end] (s) at 100 Hz, aligned with the staged segment.
+    fn segment(&self, start: f64, end: f64, electrode: &str) -> Result<Raw> {
+        use crate::dsp::resample::{aligned_window_npads, resample_npads};
+        use rayon::prelude::*;
+        let sf = self.raw.sfreq;
+        let n = self.raw.n_times();
+        let k = (sf / 256.0) as usize; // native rate = 256 * k, k a power of two (checked when splitting)
+        let t0 = (start - defer_pad_s()).floor().max(0.0);
+        let s0 = (t0 * sf).round() as usize;
+        let s1 = (((end + defer_pad_s()).ceil() * sf).round() as usize).min(n);
+        let mut w = Raw {
+            data: self.raw.data.iter().map(|r| r[s0..s1].to_vec()).collect(),
+            ch_names: self.raw.ch_names.clone(),
+            ch_types: self.types_pre.clone(),
+            sfreq: sf,
+        };
+        w.notch_filter(&self.notch, None)?;
+        w.filter(Some(0.5), Some(sf / 2.0 - 0.1), None)?;
+        // native -> 256 Hz on the full-length grid
+        let n256 = (n as f64 * 256.0 / sf).round_ties_even() as usize;
+        if k > 1 {
+            let pads = aligned_window_npads(n, s1 - s0, 1, k).ok_or_else(|| anyhow::anyhow!("window resample alignment"))?;
+            w.data.par_iter_mut().with_max_len(1).for_each(|r| *r = resample_npads(r, 256.0, sf, pads));
+            w.sfreq = 256.0;
+        }
+        w.ch_types = self.raw.ch_types.clone();
+        let scale = *self.scales.get(electrode).unwrap_or(&1.0);
+        w.data.iter_mut().for_each(|r| r.iter_mut().for_each(|v| *v *= scale));
+        // 256 -> 100 Hz on the full-length grid (100/256 = 25/64)
+        let wl = w.n_times();
+        let pads = aligned_window_npads(n256, wl, 25, 64).ok_or_else(|| anyhow::anyhow!("window resample alignment"))?;
+        w.data.par_iter_mut().with_max_len(1).for_each(|r| *r = resample_npads(r, 100.0, 256.0, pads));
+        w.sfreq = 100.0;
+        w.crop(start - t0, end - t0)
+    }
+
+    /// Put the deferred rows back into the original channel order (extra staged channels such as
+    /// LOC-ROC stay at the end, as in the full path).
+    fn merge(&self, staged: Raw, deferred: Raw) -> Result<Raw> {
+        if staged.n_times() != deferred.n_times() {
+            anyhow::bail!("segment-local processing: length mismatch ({} vs {}); rerun with --exact", staged.n_times(), deferred.n_times());
+        }
+        let mut st: Vec<Option<(Vec<f64>, ChType)>> = vec![];
+        let mut st_names = vec![];
+        for ((d, n), t) in staged.data.into_iter().zip(staged.ch_names).zip(staged.ch_types) {
+            st.push(Some((d, t)));
+            st_names.push(n);
+        }
+        let mut df: Vec<Option<(Vec<f64>, ChType)>> = deferred.data.into_iter().zip(deferred.ch_types).map(Some).collect();
+        let mut out = Raw { data: vec![], ch_names: vec![], ch_types: vec![], sfreq: staged.sfreq };
+        for name in &self.names {
+            let row = if let Some(i) = st_names.iter().position(|c| c == name) {
+                st[i].take()
+            } else {
+                deferred.ch_names.iter().position(|c| c == name).and_then(|i| df[i].take())
+            };
+            if let Some((d, t)) = row {
+                out.data.push(d);
+                out.ch_names.push(name.clone());
+                out.ch_types.push(t);
+            }
+        }
+        for (i, name) in st_names.iter().enumerate() {
+            if let Some((d, t)) = st[i].take() {
+                out.data.push(d);
+                out.ch_names.push(name.clone());
+                out.ch_types.push(t);
+            }
+        }
+        Ok(out)
+    }
+}
+
+/// `load_and_preprocess`, but with the non-staging EEG channels deferred (see [`Deferred`]).
+/// Falls back to the full path (`None`) with `--exact`, a non-integer sampling rate, no staging
+/// candidate or nothing to defer.
+fn load_and_preprocess_split(path: &Path) -> Result<(Raw, Option<Deferred>)> {
+    let t = Instant::now();
+    let prof = std::env::var_os("EEG4AI_PROFILE").is_some();
+    let lap = |what: &str| if prof { eprintln!("[profile] {what}: {:.2}s {}", t.elapsed().as_secs_f64(), crate::logging::mem_status()) };
+    if EXACT.load(std::sync::atomic::Ordering::Relaxed) {
+        return Ok((load_and_preprocess(path)?, None));
+    }
+    let mut raw = crate::formats::read_raw(path)?;
+    lap("read");
+    let sf = raw.sfreq;
+    let lf = channels::detect_line_frequency(&raw);
+    let notch = raw::arange(lf, sf / 2.0, lf);
+    let types_pre = raw.ch_types.clone();
+    channels::rename_channels(&mut raw)?; // names and types only
+    let is_cand = |n: &str| crate::yasa::YASA_EEG_PRIORITY.contains(&n);
+    let defer: Vec<bool> = (0..raw.n_channels()).map(|i| raw.ch_types[i] == ChType::Eeg && !is_cand(&raw.ch_names[i])).collect();
+    let n_cand = raw.ch_names.iter().filter(|c| is_cand(c) && channels::CONFIG.eeg_channels.contains(*c)).count();
+    let k = sf / 256.0;
+    let pow2_rate = k >= 1.0 && k.fract() == 0.0 && (k as usize).is_power_of_two();
+    if !pow2_rate || n_cand == 0 || !defer.iter().any(|&d| d) || defer.iter().all(|&d| d) {
+        return Ok((load_and_preprocess(path)?, None)); // re-read: the full path renames after filtering
+    }
+    let names = raw.ch_names.clone();
+    let types_post = raw.ch_types.clone();
+    let mut rows: Vec<Vec<f64>> = std::mem::take(&mut raw.data);
+    drop(raw);
+    let mut split = |want: bool| -> (Raw, Vec<ChType>) {
+        let idx: Vec<usize> = (0..defer.len()).filter(|&i| defer[i] == want).collect();
+        let r = Raw {
+            data: idx.iter().map(|&i| std::mem::take(&mut rows[i])).collect(),
+            ch_names: idx.iter().map(|&i| names[i].clone()).collect(),
+            ch_types: idx.iter().map(|&i| types_post[i]).collect(),
+            sfreq: sf,
+        };
+        (r, idx.iter().map(|&i| types_pre[i]).collect())
+    };
+    let (dr, dtypes) = split(true);
+    let (mut full, ftypes) = split(false);
+    drop(rows);
+    // full-length path for the staging channels, with the pre-rename types (as in load_and_preprocess)
+    full.ch_types = ftypes;
+    full.notch_filter(&notch, None)?;
+    full.filter(Some(0.5), Some(sf / 2.0 - 0.1), None)?;
+    full.resample(256.0);
+    full.ch_types = (0..defer.len()).filter(|&i| !defer[i]).map(|i| types_post[i]).collect();
+    lap("staging channels preprocessed");
+    let scales = full
+        .ch_names
+        .iter()
+        .enumerate()
+        .filter(|(_, c)| is_cand(c))
+        .filter_map(|(i, c)| crate::yasa::prep::detect_scale(&full.data[i]).map(|(_, s)| (c.clone(), s)))
+        .collect();
+    Ok((full, Some(Deferred { raw: dr, types_pre: dtypes, notch, names, scales })))
 }
 
 #[derive(Default, Clone, serde::Serialize)]
@@ -474,10 +643,11 @@ fn process_file(ctx: &Ctx, pid: &str, file: &Path) -> Result<FileOutcome> {
     let fp = Some(file);
     ctx.ls("Stage 4/6: reading EDF and preparing channels for staging.", Some(pid), fp, "INFO");
     let tp = Instant::now();
-    let raw = load_and_preprocess(file)?;
+    let (raw, mut deferred) = load_and_preprocess_split(file)?;
     ctx.log.debug(&format!("[{stage}] [patient={pid}] timing: read+preprocess {:.2}s", tp.elapsed().as_secs_f64()));
+    let all_names: Vec<String> = deferred.as_ref().map(|d| d.names.clone()).unwrap_or_else(|| raw.ch_names.clone());
 
-    if !raw.ch_names.iter().any(|c| {
+    if !all_names.iter().any(|c| {
         let l = c.to_lowercase();
         l.contains("ecg") || l.contains("ekg")
     }) {
@@ -485,7 +655,7 @@ fn process_file(ctx: &Ctx, pid: &str, file: &Path) -> Result<FileOutcome> {
         return Ok(FileOutcome::NoEcg);
     }
     let eeg_set = &channels::CONFIG.eeg_channels;
-    let n_eeg = raw.ch_names.iter().filter(|c| eeg_set.contains(c)).count();
+    let n_eeg = all_names.iter().filter(|c| eeg_set.contains(c)).count();
     if n_eeg == 0 {
         ctx.ls("No suitable EEG channels found. Skipping file.", Some(pid), fp, "WARNING");
         return Ok(FileOutcome::NoEeg);
@@ -497,6 +667,7 @@ fn process_file(ctx: &Ctx, pid: &str, file: &Path) -> Result<FileOutcome> {
     let mut st = stages::stage(raw, stage, cfg.n1_duration_min)?;
     let staging_outcome = std::mem::replace(&mut st.outcome, empty_outcome());
     ctx.log.debug(&format!("[{stage}] [patient={pid}] timing: yasa staging {:.2}s", tp.elapsed().as_secs_f64()));
+    if std::env::var_os("EEG4AI_PROFILE").is_some() { eprintln!("[profile] staging {:.2}s {}", tp.elapsed().as_secs_f64(), crate::logging::mem_status()); }
     ctx.log.debug(&format!("[{stage}] EOG channel: {}", st.eog_name.clone().unwrap_or("None".into())));
     ctx.log.debug(&format!("[{stage}] EMG channel: {}", st.emg_name.clone().unwrap_or("None".into())));
     for c in &st.candidates {
@@ -578,6 +749,10 @@ fn process_file(ctx: &Ctx, pid: &str, file: &Path) -> Result<FileOutcome> {
     let res: Result<Segment> = (|| {
         let seg = sel.raw_staged.crop(start, end)?;
         drop(sel.raw_staged);
+        let seg = match deferred.take() {
+            Some(d) => d.merge(seg, d.segment(start, end, &sel.electrode)?)?, // frees the native-rate rows
+            None => seg,
+        };
         let original = seg.last_time();
         ctx.ls(
             &format!("Stage 6/6: cleaning selected segment {start:.1}s-{end:.1}s (duration {:.1} min).", original / 60.0),
@@ -589,6 +764,7 @@ fn process_file(ctx: &Ctx, pid: &str, file: &Path) -> Result<FileOutcome> {
         let (cleaned, clean_report) = stages::clean_with_report(seg, &file.to_string_lossy());
         let cleaned = cleaned?;
         ctx.log.debug(&format!("[{stage}] [patient={pid}] timing: clean_mne_raw {:.2}s", tp.elapsed().as_secs_f64()));
+        if std::env::var_os("EEG4AI_PROFILE").is_some() { eprintln!("[profile] cleaning {:.2}s {}", tp.elapsed().as_secs_f64(), crate::logging::mem_status()); }
         match &cleaned {
             Some(c) => {
                 let cd = c.last_time();

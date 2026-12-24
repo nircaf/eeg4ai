@@ -12,9 +12,7 @@
 //! the normalisation factor of the inverse transform is `T(1/ldbl_t(N))`.
 
 use rustfft::num_complex::Complex64;
-use std::cell::RefCell;
 use std::collections::HashMap;
-use std::rc::Rc;
 
 use super::pocketfft_cplx::{BluePlan, CfftPlan, Cx};
 
@@ -1176,12 +1174,29 @@ impl RPlan {
     }
 }
 
+// One plan per length, shared by all threads (plans for long signals hold ~n doubles of twiddles).
+static PLANS: once_cell::sync::Lazy<std::sync::Mutex<HashMap<usize, std::sync::Arc<RPlan>>>> =
+    once_cell::sync::Lazy::new(|| std::sync::Mutex::new(HashMap::new()));
+
 thread_local! {
-    static PLANS: RefCell<HashMap<usize, Rc<RPlan>>> = RefCell::new(HashMap::new());
+    // per-thread handles to the shared plans: no lock on the hot path
+    static PLAN_HANDLES: std::cell::RefCell<HashMap<usize, std::sync::Arc<RPlan>>> = std::cell::RefCell::new(HashMap::new());
 }
 
-fn plan(n: usize) -> Rc<RPlan> {
-    PLANS.with(|p| p.borrow_mut().entry(n).or_insert_with(|| Rc::new(RPlan::new(n))).clone())
+fn plan(n: usize) -> std::sync::Arc<RPlan> {
+    if let Some(p) = PLAN_HANDLES.with(|h| h.borrow().get(&n).cloned()) {
+        return p;
+    }
+    let shared = PLANS.lock().unwrap().get(&n).cloned();
+    let p = match shared {
+        Some(p) => p,
+        None => {
+            let p = std::sync::Arc::new(RPlan::new(n)); // built outside the lock
+            PLANS.lock().unwrap().entry(n).or_insert(p).clone()
+        }
+    };
+    PLAN_HANDLES.with(|h| h.borrow_mut().insert(n, p.clone()));
+    p
 }
 
 /// `pocketfft_c<double>`: packed complex plan or Bluestein.
@@ -1190,9 +1205,8 @@ enum CPlan {
     Blue(BluePlan),
 }
 
-thread_local! {
-    static CPLANS: RefCell<HashMap<usize, Rc<CPlan>>> = RefCell::new(HashMap::new());
-}
+static CPLANS: once_cell::sync::Lazy<std::sync::Mutex<HashMap<usize, std::sync::Arc<CPlan>>>> =
+    once_cell::sync::Lazy::new(|| std::sync::Mutex::new(HashMap::new()));
 
 /// Complex FFT exactly as pocketfft's `c2c` (numpy.fft.fft / ifft, scipy.fft.fft / ifft):
 /// `forward` selects the sign, `fct` the normalisation (1.0 for fft, `1/n` for ifft --
@@ -1202,14 +1216,14 @@ pub fn cfft(x: &[Complex64], forward: bool, fct: f64) -> Vec<Complex64> {
     if n == 0 {
         return vec![];
     }
-    let p = CPLANS.with(|p| {
-        p.borrow_mut()
-            .entry(n)
-            .or_insert_with(|| {
-                Rc::new(if use_bluestein(n, false) { CPlan::Blue(BluePlan::new(n)) } else { CPlan::Packed(CfftPlan::new(n)) })
-            })
-            .clone()
-    });
+    let cached = CPLANS.lock().unwrap().get(&n).cloned();
+    let p = match cached {
+        Some(p) => p,
+        None => {
+            let p = std::sync::Arc::new(if use_bluestein(n, false) { CPlan::Blue(BluePlan::new(n)) } else { CPlan::Packed(CfftPlan::new(n)) });
+            CPLANS.lock().unwrap().entry(n).or_insert(p).clone()
+        }
+    };
     let mut c: Vec<Cx> = x.iter().map(|v| Cx::new(v.re, v.im)).collect();
     match &*p {
         CPlan::Packed(pl) => pl.exec(&mut c, fct, forward),
@@ -1226,8 +1240,8 @@ pub fn inverse_norm_factor(n: usize) -> f64 {
 /// Lengths planned so far on this thread with their plan kind (debug aid):
 /// "radix2345" (packed, factors 2-5 only), "generic" (packed with radfg/radbg), "bluestein".
 pub fn planned_lengths() -> Vec<(usize, &'static str)> {
-    let mut v: Vec<(usize, &'static str)> = PLANS.with(|p| {
-        p.borrow()
+    let mut v: Vec<(usize, &'static str)> = {
+        PLANS.lock().unwrap()
             .iter()
             .map(|(&n, pl)| {
                 let kind = match &**pl {
@@ -1238,9 +1252,22 @@ pub fn planned_lengths() -> Vec<(usize, &'static str)> {
                 (n, kind)
             })
             .collect()
-    });
+    };
     v.sort();
     v
+}
+
+/// In-place forward real FFT in pocketfft's packed half-complex layout:
+/// `[re0, re1, im1, re2, im2, ..., (re_{n/2} if n even)]`. Same arithmetic as [`rfft`].
+pub fn r2hc_inplace(buf: &mut [f64]) {
+    let n = buf.len();
+    plan(n).exec(buf, 1.0, true);
+}
+
+/// In-place inverse of [`r2hc_inplace`] with scipy's backward normalisation. Same arithmetic as [`irfft`].
+pub fn hc2r_inplace(buf: &mut [f64]) {
+    let n = buf.len();
+    plan(n).exec(buf, inverse_norm_factor(n), false);
 }
 
 /// `scipy.fft.rfft(x, n)` exactly (any n >= 1).

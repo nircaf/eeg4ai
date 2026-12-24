@@ -545,6 +545,7 @@ pub fn autoreject_bad_epochs(data: &[Vec<f64>], names: &[String], pos: &[[f64; 3
     if n_ch < 4 {
         bail!("Too few channels. autoreject is unlikely to be effective");
     }
+    let mut prof = super::noisy::Prof::new();
     let x: Vec<Vec<Vec<f64>>> = starts.iter().map(|&s| data.iter().map(|r| r[s..s + ep_len].to_vec()).collect()).collect();
     let max_interp = (n_ch - 1).min(32);
     let n_interpolate = vec![1usize, 4, max_interp];
@@ -582,6 +583,7 @@ pub fn autoreject_bad_epochs(data: &[Vec<f64>], names: &[String], pos: &[[f64; 3
                 .collect()
         })
         .collect();
+    prof.tick("ar: epochs + loo augmentation");
     let splits = stratified_shuffle_split(n_ep, 42)?;
     #[allow(clippy::type_complexity)]
     let th_res: Vec<Result<(f64, Vec<(f64, f64)>, Vec<f64>)>> = (0..n_ch)
@@ -603,6 +605,7 @@ pub fn autoreject_bad_epochs(data: &[Vec<f64>], names: &[String], pos: &[[f64; 3
         report.bo_all_x.push(all);
     }
     drop(x_aug);
+    prof.tick("ar: thresholds (cv + bayes opt)");
 
     // ---- _vote_bad_epochs
     let peaks: Vec<Vec<f64>> = x.iter().map(|ep| ep.iter().map(|r| ptp(r)).collect()).collect();
@@ -628,10 +631,12 @@ pub fn autoreject_bad_epochs(data: &[Vec<f64>], names: &[String], pos: &[[f64; 3
                 .collect()
         })
         .collect();
+    prof.tick("ar: medians");
     let mut loss = vec![vec![vec![0.0; cv.len()]; n_interpolate.len()]; consensus.len()];
     for (jdx, &n_interp) in n_interpolate.iter().enumerate() {
         labels = get_epochs_interpolation(&labels, &peaks, n_interp);
         let x_interp = interpolate_bad_epochs(&x, &labels, pos);
+        prof.tick("ar: interpolate");
         let vals: Vec<(usize, usize, f64)> = (0..cv.len())
             .into_par_iter()
             .flat_map_iter(|fold| {
@@ -639,13 +644,19 @@ pub fn autoreject_bad_epochs(data: &[Vec<f64>], names: &[String], pos: &[[f64; 3
                 let counts_train: Vec<usize> = train.iter().map(|&e| counts[e]).collect();
                 let median = &medians[fold];
                 let x_interp = &x_interp;
-                consensus.iter().enumerate().map(move |(idx, &cons)| {
+                // consensus levels that select the same good epochs give the same loss: compute once
+                let mut cache: std::collections::HashMap<Vec<bool>, f64> = std::collections::HashMap::new();
+                let out: Vec<(usize, usize, f64)> = consensus.iter().enumerate().map(|(idx, &cons)| {
                     if cons * n_ch as f64 <= n_interp as f64 {
                         return (idx, fold, f64::INFINITY);
                     }
                     let bad = get_bad_epochs(&counts_train, cons, n_ch);
+                    if let Some(&v) = cache.get(&bad) {
+                        return (idx, fold, v);
+                    }
                     let good: Vec<usize> = (0..train.len()).filter(|&i| !bad[i]).map(|i| train[i]).collect();
                     if good.is_empty() {
+                        cache.insert(bad, f64::INFINITY);
                         return (idx, fold, f64::INFINITY);
                     }
                     let ng = good.len() as f64;
@@ -664,14 +675,18 @@ pub fn autoreject_bad_epochs(data: &[Vec<f64>], names: &[String], pos: &[[f64; 3
                         }
                     }
                     let l = (np_sum(&sq) / sq.len() as f64).sqrt();
-                    (idx, fold, if l.is_nan() { f64::INFINITY } else { l })
-                })
+                    let v = if l.is_nan() { f64::INFINITY } else { l };
+                    cache.insert(bad, v);
+                    (idx, fold, v)
+                }).collect();
+                out
             })
             .collect();
         for (idx, fold, v) in vals {
             loss[idx][jdx][fold] = v;
         }
     }
+    prof.tick("ar: loss grid");
     let mean_loss: Vec<f64> = loss.iter().flat_map(|row| row.iter().map(|folds| np_sum(folds) / folds.len() as f64)).collect();
     let best = argmin(&mean_loss);
     let (best_idx, best_jdx) = (best / n_interpolate.len(), best % n_interpolate.len());

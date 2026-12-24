@@ -212,3 +212,31 @@ The same synthetic recording, converted with `eeg4ai convert`, gives these resul
 Header-derived columns (file size, EDF header filter settings, measurement date, annotation count) differ by
 construction. Means of zero-mean signals (about 1e-23 V) differ only by round-off. Unit tests cover BrainVision and
 text round trips and text variants (tab, whitespace, `#` header lines, time column in s or ms).
+
+## Segment-local processing (default) and `--exact`
+
+The sleep pipeline uses only the staging channels (central EEG, EOG, EMG) over the whole night. Every other EEG
+channel is used only inside the selected segment. By default eeg4ai notch-filters, band-passes and resamples those
+channels over the segment ±300 s, not over the whole recording (`EEG4AI_DEFER_PAD` sets the padding in seconds):
+
+- **Filters.** The FIR filters reach about 7 s, so inside the window their output equals the full-length output.
+- **Resampling.** The window starts on a whole second and its FFT padding is chosen congruent to the full-length
+  padding modulo 2q (for the ratio p/q), so the resampled samples fall exactly on the full-length grid.
+- **What remains.** The only remaining effect is from data more than 300 s away, which a global FFT resampler
+  weights very weakly.
+- **Which recordings.** It applies at native rates of 256·2ᵏ Hz. Other rates (for example 500 Hz) fall back to
+  the exact path automatically.
+
+Differences from `--exact` (and therefore from Python) on the benchmark recordings. Every discrete output (bad
+channels, rejected epochs, R-peaks, segment choice) was identical in every case.
+
+| padding | SYN2 wall time | cleaned segment, median rel. | cleaned segment, max rel. | HEP max rel. |
+|---|---:|---:|---:|---:|
+| 30 s | 12.9 s | – | – | 9e-8 |
+| 120 s | 11.8 s | – | – | 4.9e-8 |
+| **300 s (default)** | 12.3 s | 5e-10 | 4e-6 (edge samples) | ≤ 1e-8 |
+| `--exact` | 19.0 s | 0 | 0 | 0 (vs exact) |
+
+The largest differences sit in the first and last few samples of the segment, on channels that are interpolated
+afterwards. They are 1,000 times below the 99.9 % accuracy bar. `--exact` keeps the bit-identical full-length path
+for audits.

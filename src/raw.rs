@@ -134,21 +134,11 @@ impl Raw {
             }
         }
         let stim: Vec<bool> = self.ch_types.iter().map(|t| *t == ChType::Stim).collect();
-        let n_old = self.n_times();
-        let new_data: Vec<Vec<f64>> = self
-            .data
-            .par_iter()
-            .zip(stim.par_iter())
-            .map(|(x, &is_stim)| {
-                if is_stim {
-                    resample::resample_stim(x, new_sfreq, o)
-                } else {
-                    resample::mne_resample_auto(x, new_sfreq, o)
-                }
-            })
-            .collect();
-        let _ = n_old;
-        self.data = new_data;
+        // channel by channel, in place: each original channel is freed as soon as it is resampled
+        self.data.par_iter_mut().zip(stim.par_iter()).with_max_len(1).for_each(|(x, &is_stim)| {
+            let y = if is_stim { resample::resample_stim(x, new_sfreq, o) } else { resample::mne_resample_auto(x, new_sfreq, o) };
+            *x = y;
+        });
         self.sfreq = new_sfreq;
     }
 

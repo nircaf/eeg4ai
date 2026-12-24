@@ -112,6 +112,7 @@ on disk when you pass `--rename-upper`.
 | `--sfreq HZ`, `--unit uV\|mV\|V\|nV` | defaults for text inputs without a time column or `#` header lines (unit default µV) |
 | `--reference-channels` | exact reference channel-name rules (only the config list is EEG; only `ECG`/`EKG` is ECG) |
 | `--threads N` | cap the worker threads |
+| `--exact` | process every channel over the full recording: bit-identical to Python, slower and uses more memory. By default, EEG channels not used for staging are processed only around the selected segment (±300 s, `EEG4AI_DEFER_PAD`) |
 
 Extra commands: `convert IN OUT` (any input → `.csv`, `.vhdr`, `.parquet`), `figures -o OUT` (regenerate SVGs and `manifest.json`).
 `run`/`features` also take `--no-figures`.
@@ -190,13 +191,20 @@ segments are reduced to the longest one.
 * `src/bin/*check.rs` compare each Rust stage with those dumps.
 
 See [`VALIDATION.md`](../VALIDATION.md) for the full results. In summary, on every test recording and stage the discrete
-decisions and the log lines are identical to Python. The cleaned segments are bit-identical, and the HEP waveforms differ by at most 4e-15
-relative, and the full pipeline runs 2.5 to 4.4 times faster than Python.
+decisions and the log lines are identical to Python. With `--exact` the cleaned segments are bit-identical and the HEP waveforms
+differ by at most 4e-15 relative. In the default segment-local mode they differ by at most about 1e-8 (HEP) and 1e-5
+(segment edge samples). See [Segment-local processing](../VALIDATION.md#segment-local-processing-default-and---exact).
 
 Reading segment metadata from Python: `pyarrow.parquet.read_metadata(path).metadata` gives `eeg4ai.sfreq`,
 `eeg4ai.ch_types`, `eeg4ai.ch_names` and the other `eeg4ai.*` keys.
 
 ## Performance notes
+
+* **Segment-local processing.** EEG channels that are not staging candidates are notch-filtered, band-passed and
+  resampled only over the selected segment ±300 s, on the same sample grid as the full recording. This cuts
+  preprocessing by about 4× on 19-channel overnight data. `--exact` turns it off.
+* **Profiling.** `EEG4AI_PROFILE=1` prints stage timings with resident and peak memory, and `EEG4AI_CLEAN_PROFILE=1`
+  breaks the cleaning steps down further.
 
 * Channels are filtered and resampled in parallel with rayon, and staging candidates run in parallel.
   Use `--jobs N` to process several patients at once.

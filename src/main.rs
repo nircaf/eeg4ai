@@ -26,6 +26,11 @@ struct Cli {
     /// names as ECG.
     #[arg(long, global = true)]
     reference_channels: bool,
+    /// Process every channel over the whole recording, exactly as the Python reference does
+    /// (bit-identical outputs, slower). Default: the EEG channels not used for sleep staging are
+    /// processed only around the selected segment (same results to ~1e-7).
+    #[arg(long, global = true)]
+    exact: bool,
     /// Also write a .csv next to every Parquet table.
     #[arg(long, global = true)]
     csv: bool,
@@ -232,6 +237,7 @@ fn main() -> Result<()> {
     eeg4ai::formats::set_text_defaults(cli.sfreq, &cli.unit);
     eeg4ai::output::set_csv_mirror(cli.csv);
     eeg4ai::channels::set_extended_channel_names(!cli.reference_channels);
+    eeg4ai::pipeline::set_exact(cli.exact);
     if let Some(n) = cli.threads {
         rayon::ThreadPoolBuilder::new().num_threads(n.max(1)).build_global()?;
     }

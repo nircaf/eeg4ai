@@ -139,17 +139,41 @@ pub fn fir_filtfilt(b: &[f64], x: &[f64]) -> Vec<f64> {
     for k in (0..nb - 2).rev() {
         zi[k] = b[k + 1] + zi[k + 1];
     }
+    let brev: Vec<f64> = b.iter().rev().copied().collect();
     let fir = |sig: &[f64], z0: f64| -> Vec<f64> {
         let m = sig.len();
         let mut y = vec![0.0; m];
-        for t in 0..m {
-            let kmax = t.min(nb - 1);
+        // ascending input index (descending tap index) like np.correlate; every output keeps
+        // exactly this summation order, 8 outputs are computed side by side (vectorised)
+        let head = (nb - 1).min(m);
+        for t in 0..head {
             let mut s = 0.0;
-            // ascending input index (descending tap index) like np.correlate
-            for k in (0..=kmax).rev() {
+            for k in (0..=t).rev() {
                 s += sig[t - k] * b[k];
             }
             y[t] = s;
+        }
+        const L: usize = 8;
+        let mut t = head;
+        while t + L <= m {
+            let base = t + 1 - nb; // first input index of output t
+            let mut acc = [0.0f64; L];
+            for (j, &bj) in brev.iter().enumerate() {
+                let x = &sig[base + j..base + j + L];
+                for l in 0..L {
+                    acc[l] += x[l] * bj;
+                }
+            }
+            y[t..t + L].copy_from_slice(&acc);
+            t += L;
+        }
+        while t < m {
+            let mut s = 0.0;
+            for k in (0..nb).rev() {
+                s += sig[t - k] * b[k];
+            }
+            y[t] = s;
+            t += 1;
         }
         for k in 0..nb - 1 {
             y[k] += zi[k] * z0;

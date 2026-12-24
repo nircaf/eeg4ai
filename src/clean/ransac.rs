@@ -83,34 +83,32 @@ pub fn find_bad_by_ransac(
         .into_par_iter()
         .map(|w| {
             let (s, e) = (w * win, (w + 1) * win);
-            // preds[(c * win + t) * n_samples_r + si]
-            let mut preds = vec![0.0f64; win * n_good * n_samples_r];
-            for (si, (m, pk)) in mats.iter().zip(picks.iter()).enumerate() {
-                let cols: Vec<&[f64]> = pk.iter().map(|&g| &gdata[g][s..e]).collect();
-                for c in 0..n_good {
-                    let row = &m[c];
-                    for t in 0..win {
-                        let mut acc = 0.0;
-                        for (k, col) in cols.iter().enumerate() {
-                            acc += row[k] * col[t];
-                        }
-                        preds[(c * win + t) * n_samples_r + si] = acc;
-                    }
-                }
-            }
+            // per channel: predictions of every sample (row block si = one random subset), computed
+            // contiguously over time (vectorisable); the sum over the subset's channels runs in the
+            // same order as before (0 + m0*x0 + m1*x1 + ...), so values are unchanged.
+            let mut tmp = vec![0.0f64; n_samples_r * win];
+            let mut v = vec![0.0f64; n_samples_r];
+            let mut predicted = vec![0.0f64; win];
             (0..n_good)
                 .map(|c| {
-                    let predicted: Vec<f64> = (0..win)
-                        .map(|t| {
-                            let o = (c * win + t) * n_samples_r;
-                            let v = &mut preds[o..o + n_samples_r];
-                            if v.iter().any(|x| x.is_nan()) {
-                                f64::NAN
-                            } else {
-                                median_inplace(v)
+                    for (si, (m, pk)) in mats.iter().zip(picks.iter()).enumerate() {
+                        let row = &m[c];
+                        let out = &mut tmp[si * win..(si + 1) * win];
+                        out.iter_mut().for_each(|x| *x = 0.0);
+                        for (k, &g) in pk.iter().enumerate() {
+                            let r = row[k];
+                            let col = &gdata[g][s..e];
+                            for (o, &x) in out.iter_mut().zip(col) {
+                                *o += r * x;
                             }
-                        })
-                        .collect();
+                        }
+                    }
+                    for t in 0..win {
+                        for si in 0..n_samples_r {
+                            v[si] = tmp[si * win + t];
+                        }
+                        predicted[t] = if v.iter().any(|x| x.is_nan()) { f64::NAN } else { median_inplace(&mut v) };
+                    }
                     corr_pair(&gdata[c][s..e], &predicted)
                 })
                 .collect()

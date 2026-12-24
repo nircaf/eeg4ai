@@ -12,8 +12,9 @@ usage:
 
     --run DIR:STAGE     sleep-stage pipeline: staging -> segment -> cleaning -> HEP
                         Python: HEP_parquet_generation + 6_hep_group_comparison worker
-                        eeg4ai: `run --reference-channels --no-cfar --skip-features` (the same work), plus a
-                        second timing of the full default eeg4ai run (CFAR, all features, figures, CSV)
+                        eeg4ai: `run --reference-channels --no-cfar --skip-features` (the same work), in the
+                        default segment-local mode and with `--exact`, plus the full default run (CFAR,
+                        all features, figures, CSV)
     --recordings DIR    whole-recording cleaning + feature extraction (edf_cleaning.process_file vs `recordings`)
 
 Writes WORK/results.json (read by bench/plot_benchmark.py) and prints a Markdown table.
@@ -103,6 +104,7 @@ def stage_run(args, root, stage, env):
     res = {"workload": "run", "project": project, "stage": stage, "recordings": n_files, "hours": hours}
     res["python"] = repeat(args.repeats, lambda: measure(py(False), env=env)); print("  python      ", fmt(res["python"]), flush=True)
     res["eeg4ai"] = repeat(args.repeats, lambda: measure(rust_eq(w / "rust"))); print("  eeg4ai      ", fmt(res["eeg4ai"]), flush=True)
+    res["eeg4ai_exact"] = repeat(args.repeats, lambda: measure(rust_eq(w / "rust_exact", "--exact"))); print("  eeg4ai exact", fmt(res["eeg4ai_exact"]), flush=True)
     res["eeg4ai_1thread"] = repeat(args.repeats, lambda: measure(rust_eq(w / "rust1", "--threads", "1")))
     print("  eeg4ai (1 thread)", fmt(res["eeg4ai_1thread"]))
     res["eeg4ai_full"] = repeat(args.repeats, lambda: (fresh(w / "rust_full"), measure(rust_full))[1])
@@ -111,6 +113,9 @@ def stage_run(args, root, stage, env):
     # accuracy: one Python run with every intermediate captured, against the eeg4ai run above
     measure(py(True), env=env)
     res["accuracy"] = compare_stage(w / "rust", w / "py", project, stage)
+    res["accuracy_exact"] = compare_stage(w / "rust_exact", w / "py", project, stage)
+    res["accuracy_exact"].pop("values", None)
+    print("  accuracy (--exact)", json.dumps(res["accuracy_exact"]["summary"]))
     print("  accuracy    ", json.dumps(res["accuracy"]["summary"]), flush=True)
     if not args.keep:
         shutil.rmtree(w, ignore_errors=True)

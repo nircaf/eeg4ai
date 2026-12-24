@@ -319,5 +319,10 @@ pub fn clean_mne_raw_with(mut raw: Raw, filename: &str, opts: &CleanOptions, rep
         crate::say!("[clean_mne_raw] Re-added non-EEG channels. Final channels: {:?}", out.ch_names);
     }
     rep.timings.push(("total".into(), t0.elapsed().as_secs_f64()));
+    if std::env::var_os("EEG4AI_PROFILE").is_some() {
+        for (k, v) in &rep.timings {
+            eprintln!("[profile]   clean/{k}: {v:.2}s");
+        }
+    }
     Ok(Some(out))
 }

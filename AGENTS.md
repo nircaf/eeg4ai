@@ -12,7 +12,8 @@ R-peaks when an ECG channel exists. It then computes features: band power, spect
 parameters, 1/f slope, HRV, brain–heart coupling, and heartbeat-evoked potentials with
 patient-specific cardiac-field removal (CFAR). Everything is written as Parquet (plus CSV with
 `--csv`), SVG figures, an HTML dashboard and a `manifest.json` index. Results match the reference
-Python stack (MNE, YASA, PyPREP, AutoReject) to floating-point round-off.
+Python stack (MNE, YASA, PyPREP, AutoReject): to about 1e-8 by default, and to floating-point round-off
+with `--exact`. Use `--exact` when a result must be reproduced bit for bit against the Python pipeline.
 
 ## Install
 

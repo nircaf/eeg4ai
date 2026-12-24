@@ -85,3 +85,10 @@ impl Logger {
         self.log(level, &text);
     }
 }
+
+/// "rss X MiB, peak Y MiB" from /proc/self/status (Linux; empty elsewhere). Profiling aid.
+pub fn mem_status() -> String {
+    let s = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
+    let get = |k: &str| s.lines().find(|l| l.starts_with(k)).and_then(|l| l.split_whitespace().nth(1)).and_then(|v| v.parse::<f64>().ok()).unwrap_or(0.0) / 1024.0;
+    if s.is_empty() { String::new() } else { format!("rss {:.0} MiB, peak {:.0} MiB", get("VmRSS:"), get("VmHWM:")) }
+}
