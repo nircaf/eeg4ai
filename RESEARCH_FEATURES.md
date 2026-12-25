@@ -113,6 +113,29 @@ HEP rows are excluded), `frontal`, `central`, `parietal`, `occipital`, `temporal
 `cfar_variance_removed` (share of continuous EEG variance removed by the projection). The per-channel
 parquet keeps the pattern weights and per-channel r² before and after cleaning.
 
+### PSWE (`features/pswe/`, `src/features/pswe.rs`) — prefix `pswe_`
+
+Detection: 2-s windows, 1-s step, Welch PSD 1–40 Hz (MNE `psd_array_welch`, n_fft = 1 s, Hamming),
+median power frequency (interpolated) < 6 Hz, runs ≥ 5 s; global = ≥ max(2, 25 % of channels) concurrently.
+
+| column | unit | meaning |
+|---|---|---|
+| `pswe_n_events` | count | channel events, all channels |
+| `pswe_rate_per_min` | /min | channel mean of events per minute |
+| `pswe_time_pct` | % | channel mean of the % of time inside an event |
+| `pswe_mean_duration_s` · `pswe_median_duration_s` · `pswe_max_duration_s` | s | event durations |
+| `pswe_event_mpf_hz` | Hz | mean power frequency inside events |
+| `pswe_mean_extent_channels` | count | mean peak number of channels in an event concurrently |
+| `pswe_channels_with_events` | count | channels with at least one event |
+| `pswe_global_n_events` · `pswe_global_rate_per_min` · `pswe_global_time_pct` · `pswe_global_mean_duration_s` | | multichannel events |
+| `pswe_mpf_median_hz` | Hz | median of the window power frequencies (all channels) |
+| `pswe_slow_window_pct` | % | windows below the threshold |
+| `pswe_rate_per_min_<ch>` | /min | events per minute per channel |
+
+Files: `<pid>_pswe_events.parquet` (channel, onset_s, offset_s, duration_s, mean/min frequency, extent),
+`<pid>_pswe_global.parquet` (onset, offset, max_channels, channels), `<pid>_pswe_windows.parquet`
+(channel × window power frequency and slow flag). Times are seconds from recording start.
+
 ### Derived EEG scalars (`eeg_*`, from the band-power summary)
 
 `eeg_theta_beta_ratio` (θ / (σ+β)), `eeg_slowing_ratio` ((δ+θ) / (α+σ+β)), `eeg_alpha_theta_ratio`,

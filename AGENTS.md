@@ -35,6 +35,7 @@ No Python, no model downloads, no network access at run time.
 | sleep-stage-specific analysis, HEP, HRV, brain–heart coupling (needs ECG for HEP/HRV) | `neeg4speed run <files/dirs> -o OUT --stage N3,R,W,light_sleep --csv` |
 | a preview of what `run` would do | add `--dry-run` |
 | one table across all runs / patients | `neeg4speed cohort -o OUT` |
+| group differences / clinical associations (needs a clinical CSV: id + group [+ covariates, scores]) | `neeg4speed stats -f OUT -c clinical.csv -g GROUPCOL [--covariates age,sex] [--correlate SCORE] [--pair-by SUBJECT]` → `OUT/stats/GROUPCOL/report.md`, `feature_stats.csv` |
 | to change HEP windows / baseline and recompute quickly | `neeg4speed features -o OUT --hep-windows 200-400,400-600 --hep-baseline=-200:-50` |
 | a file in another format | `neeg4speed convert in.edf out.csv` (or `.vhdr`, `.parquet`) |
 | figures or the dashboard rebuilt | `neeg4speed figures -o OUT` · `neeg4speed dashboard -o OUT` |
@@ -89,6 +90,10 @@ units = json.loads(pq.read_metadata("OUT/" + m["start_here"]["research_tables"][
 ```
 
 ## Reporting results correctly
+
+For group comparisons report q (FDR) rather than raw p, with the effect size and its CI from
+`feature_stats.csv`; `report.md` already contains a draft Methods paragraph that names every test.
+PSWE (`pswe_*`) are meaningful in the awake (`W`) stage only.
 
 - Check `status` and `reason` in `summary.parquet` before interpreting features. Failed or skipped patients have a reason such as `no_ecg`, `no_stage` or `too_short`.
 - `hep_*` is CFAR-cleaned by default; `hepraw_*` is the conventional, uncleaned HEP. Say which one you report.

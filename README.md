@@ -156,6 +156,9 @@ neeg4speed run data/ -o results --stage N3,R,W,light_sleep --csv --jobs 2
 
 # 3. one table for the whole study
 neeg4speed cohort -o results
+
+# 4. compare groups using your clinical table (subject id, group, covariates, scores)
+neeg4speed stats -f results -c clinical.csv -g diagnosis --covariates age,sex --correlate moca
 ```
 
 Then open `results/dashboard.html`, browse `results/figures/`, or load the tables:
@@ -199,7 +202,8 @@ results/
 ├── cohort/research_table_{long,wide}.{parquet,csv}         whole study
 ├── segments/ · cleaned_segments/     cleaned EEG (one column per channel, volts)
 ├── hep/                              heartbeat-evoked potentials (cleaned, uncleaned, ECG-HEP, R-peaks)
-├── features/{bandpower,hrv,hypnogram,sleep_stats,qc,cfar,hep,brain_heart,ica}/
+├── features/{bandpower,pswe,hrv,hypnogram,sleep_stats,qc,cfar,hep,brain_heart,ica}/
+├── stats/<group>/                    group comparison with clinical data (neeg4speed stats)
 └── <project>.parquet · parquet_results/   recording-level feature rows and per-window spectra
 ```
 
@@ -211,6 +215,7 @@ results/
 | Cardiac field | `cfar_` | CFA r², CFA power and the cardiac share of EEG variance, before and after cleaning |
 | HRV | `HRV_` | 90+ NeuroKit2 time, frequency and non-linear indices |
 | Brain–heart coupling | `bhc_` | windowed graph efficiency, clustering, modularity and assortativity vs vagal SD1 and sympathetic SD2 |
+| Paroxysmal slow waves | `pswe_` | PSWE per channel and multichannel (global): rate per minute, % of time, duration, event median power frequency, spatial extent; event tables with onset / offset |
 | Cleaning QC | `qc_` | bad channels and the reason (RANSAC, deviation, correlation …), rejected epochs, snipped seconds |
 
 Every column is defined, with units, in [RESEARCH_FEATURES.md](RESEARCH_FEATURES.md).
@@ -246,6 +251,74 @@ flowchart LR
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/hypnogram-dark.png">
   <img src="docs/img/hypnogram-light.png" width="820" alt="Hypnogram over two hours with the selected light-sleep segment shaded and per-epoch staging confidence below">
 </picture>
+
+## Group statistics with clinical data
+
+Give `neeg4speed stats` a clinical table (CSV, TSV or Parquet: one row per subject with an id that
+matches `patient_id`, a group column, and any covariates or clinical scores) and it runs the group
+comparison and writes a report you can build a paper on.
+
+```bash
+neeg4speed stats -f results -c clinical.csv -g diagnosis                     # two or more groups
+neeg4speed stats -f results -c clinical.csv -g diagnosis --control HC \
+    --covariates age,sex --correlate moca,disease_duration                    # adjusted + correlations
+neeg4speed stats -f results -c visits.csv -g visit --pair-by subject --groups pre,post   # paired
+```
+
+<table>
+<tr>
+<td width="50%"><img src="docs/img/example_stats_volcano.svg" alt="Volcano plot: Hedges' g against minus log10 p for every feature, FDR-significant features in blue"></td>
+<td width="50%"><img src="docs/img/example_stats_forest.svg" alt="Forest plot: Hedges' g with 95 % confidence intervals for the top features"></td>
+</tr>
+</table>
+<sub>Figures from <code>stats</code> on a synthetic cohort (40 controls, 35 patients).</sub>
+
+**What it does, per sleep stage and per feature:**
+
+| step | method |
+|---|---|
+| descriptives | n, mean ± SD, median [IQR] per group |
+| assumptions | Shapiro-Wilk per group (or on paired differences), Brown-Forsythe variance test |
+| two groups | Welch t-test or Mann-Whitney U; Hedges' g (95 % CI) or rank-biserial r (95 % CI) |
+| three or more groups | Welch ANOVA or Kruskal-Wallis; ω² or ε²; pairwise post hoc, Holm-corrected |
+| paired / pre-post | paired t-test or Wilcoxon signed-rank; Cohen's dz or matched-pairs rank-biserial r |
+| covariates | ANCOVA: feature ~ group + covariates (OLS, F test vs covariates-only model, partial η², adjusted difference with 95 % CI) |
+| clinical scores | Spearman ρ of every feature with every `--correlate` variable |
+| multiple comparisons | Benjamini-Hochberg FDR across features (plus within family, and Holm) |
+| Table 1 | demographics and clinical variables by group: t / ANOVA, Mann-Whitney / Kruskal-Wallis, χ² / Fisher exact |
+
+The test for each feature is chosen from its distribution (`--test auto`, the default), or fixed with
+`--test parametric|nonparametric`. Per-channel columns are left out unless you pass `--per-channel`,
+which keeps the multiple-comparison burden reasonable.
+
+**Outputs** (`results/stats/<group>/`): `feature_stats.{csv,parquet}` (every test and effect size
+for every feature), `table1.csv`, `posthoc.csv`, `correlations.csv`, `matching.csv` (ids found in only
+one table), `figures/*.svg` (volcano, forest, distributions, correlations), `stats.json`, `report.html`,
+and `report.md` with draft **Methods** and **Results** paragraphs plus Tables 1 and 2.
+
+**Checked against scipy and statsmodels:** `validation/validate_stats.py` recomputes every reported
+statistic on synthetic cohorts (two groups with covariates, three groups, paired, small samples with
+ties). 695 of 695 values agree to within 1e-6.
+
+## Paroxysmal slow wave events (PSWE)
+
+PSWE are stretches of cortical slowing linked to blood-brain barrier dysfunction, epilepsy and
+cognitive decline (Milikovsky et al., *Sci. Transl. Med.* 2019). nEEG4speed detects them in every
+cleaned segment:
+
+1. 2-s windows every 1 s; Welch spectrum over 1–40 Hz; the window's **median power frequency**;
+2. a window is slow below **6 Hz**; a run of slow windows lasting **≥ 5 s** is a channel event;
+3. a **global** event is a period when at least 25 % of channels (minimum 2) are in an event at once.
+
+Each recording gets `features/pswe/…/<id>_pswe_{events,global,windows}.parquet`, and its research row
+gets `pswe_*` columns: event rate, % of time, durations, event frequency, spatial extent, the global
+measures and the rate per channel. Every parameter can be changed (`--pswe-threshold`,
+`--pswe-min-duration`, `--pswe-window 2:1`, `--pswe-frequency median|mean`, `--pswe-min-channels`)
+and is stored in the file metadata.
+
+PSWE are defined for awake EEG: compare groups on the `W` stage (`run --stage W`). Sleep slow waves
+fall below 6 Hz by nature, so during N2 and N3 almost every window counts as slow. The legacy
+mean-power-frequency PSWE measures of the `recordings` command are unchanged.
 
 ## Patient-specific CFAR
 
@@ -307,6 +380,7 @@ nEEG4speed is designed to be called by an agent with no prior knowledge of the o
 | `run` | staging → stage segment → cleaning → R-peaks → CFAR → HEP → features (`--stage N3,R,W,light_sleep`) |
 | `features` | recompute HEP, CFAR and all features from saved cleaned data, with no re-cleaning |
 | `cohort` | merge every run's research table (long and wide) |
+| `stats` | join clinical data and compare groups: tests, effect sizes, ANCOVA, paired, correlations, FDR, Table 1, report |
 | `figures` · `dashboard` | regenerate figures, manifest and dashboard |
 | `convert` | EDF / BrainVision / text → CSV, BrainVision or Parquet |
 

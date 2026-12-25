@@ -61,6 +61,15 @@ neeg4speed features -o out --project MyStudy --stage N3 --no-cfar
 # and cohort/research_table_wide (row per patient, columns <stage>__<feature>)
 neeg4speed cohort -o out
 
+# group statistics with a clinical table (id + group [+ covariates, scores]); each stage separately.
+# Writes out/stats/<group>/{feature_stats,table1,posthoc,correlations,matching}.csv, figures/, report.{md,html}
+neeg4speed stats -f out -c clinical.csv -g diagnosis --control HC --covariates age,sex --correlate moca
+neeg4speed stats -f out -c visits.csv -g visit --pair-by subject --groups pre,post      # paired design
+neeg4speed stats -f out -c clinical.csv -g diagnosis --stage W --include '^(pswe|eeg)_'  # subset
+
+# PSWE detection parameters (run / features): defaults shown
+neeg4speed run ... --pswe-threshold 6 --pswe-min-duration 5 --pswe-window 2:1 --pswe-frequency median --pswe-min-channels 0
+
 # cap CPU use on a shared server (global flag)
 neeg4speed --threads 8 run ...
 ```
@@ -155,6 +164,9 @@ out/
   features/cfar/<project>/<stage>/<pid>_cfar.parquet             per EEG channel: CFA pattern weight, cfa_r2 raw/clean;
                                                                  metadata: beats, pattern share, power, cardiac fraction
   cohort/research_table_{long,wide}.parquet|csv                  `neeg4speed cohort`
+  features/pswe/<project>/<stage>/<pid>_pswe_{events,global,windows}.parquet   PSWE (parameters in file metadata)
+  stats/<group>/[<stage>/]feature_stats.{parquet,csv}, table1.csv, posthoc.csv, correlations.csv,
+      matching.csv, figures/*.svg, report.{md,html}, stats.json        `neeg4speed stats`
   features/ica/<project>/<stage>/<pid>_ica_components.parquet    ICA components: ECG score, ICLabel label + probabilities,
                                                                  excluded flag (--ica)
   figures/<project>/<stage>/<pid>_{hep,hypnogram,bandpower}.svg   per-patient figures (--no-figures to skip)

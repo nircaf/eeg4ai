@@ -17,6 +17,7 @@ pub mod hrv;
 pub mod hypnogram;
 pub mod network;
 pub mod nk;
+pub mod pswe;
 pub mod pyfmt;
 pub mod qc;
 pub mod recording;

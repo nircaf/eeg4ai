@@ -72,9 +72,41 @@ struct HepArgs {
     /// Only print errors and the final summary (no per-step console messages).
     #[arg(short, long)]
     quiet: bool,
+    /// PSWE: power-frequency threshold (Hz) below which a window is slow.
+    #[arg(long, default_value_t = 6.0)]
+    pswe_threshold: f64,
+    /// PSWE: minimum event duration (s).
+    #[arg(long, default_value_t = 5.0)]
+    pswe_min_duration: f64,
+    /// PSWE: sliding window length and step (s), as WINDOW:STEP.
+    #[arg(long, default_value = "2:1")]
+    pswe_window: String,
+    /// PSWE: power frequency per window: median (default) or mean (legacy MPF definition).
+    #[arg(long, default_value = "median")]
+    pswe_frequency: String,
+    /// PSWE: channels that must be in an event at once for a global event (0 = max(2, 25 %)).
+    #[arg(long, default_value_t = 0)]
+    pswe_min_channels: usize,
 }
 
 impl HepArgs {
+    fn pswe_opts(&self) -> Result<neeg4speed::features::pswe::PsweOptions> {
+        use neeg4speed::features::pswe::{Mpf, PsweOptions};
+        let (w, st) = self.pswe_window.split_once(':').ok_or_else(|| anyhow::anyhow!("--pswe-window must be WINDOW:STEP"))?;
+        Ok(PsweOptions {
+            window_s: w.trim().parse()?,
+            step_s: st.trim().parse()?,
+            threshold_hz: self.pswe_threshold,
+            min_duration_s: self.pswe_min_duration,
+            mpf: match self.pswe_frequency.as_str() {
+                "median" => Mpf::Median,
+                "mean" => Mpf::Mean,
+                o => anyhow::bail!("--pswe-frequency must be median or mean, got {o}"),
+            },
+            min_channels: self.pswe_min_channels,
+            ..Default::default()
+        })
+    }
     fn hep_opts(&self) -> Result<neeg4speed::features::hep_features::HepFeatureOptions> {
         use neeg4speed::features::hep_features as hf;
         Ok(hf::HepFeatureOptions {
@@ -223,6 +255,76 @@ enum Cmd {
         #[arg(long)]
         refresh: Option<u32>,
     },
+    /// Compare groups: join the feature table with clinical data and run the statistics
+    /// (descriptives, normality, parametric + rank tests, effect sizes with CIs, ANCOVA, paired
+    /// designs, post hoc, correlations, FDR). Writes tables, report.md (Methods/Results text,
+    /// Table 1) and report.html with figures.
+    Stats {
+        /// Clinical table (.csv / .tsv / .parquet): one row per subject (or recording), with an id
+        /// column matching the feature table's patient_id and a group column.
+        #[arg(short, long)]
+        clinical: PathBuf,
+        /// Group column of the clinical table (e.g. diagnosis).
+        #[arg(short, long)]
+        group: String,
+        /// Feature source: a neeg4speed output directory (its cohort table is built if needed) or a
+        /// feature table file (.csv / .parquet).
+        #[arg(short, long, default_value = "neeg4speed_output")]
+        features: PathBuf,
+        /// Output directory (default: <features dir>/stats/<group>).
+        #[arg(short, long)]
+        out: Option<PathBuf>,
+        /// Subject id column of the clinical table (default: auto-detect patient_id / subject_id / id ...).
+        #[arg(long)]
+        id_column: Option<String>,
+        /// Subject id column of the feature table (default: patient_id).
+        #[arg(long)]
+        feature_id_column: Option<String>,
+        /// Groups to compare, in this order (comma-separated; default: every level).
+        #[arg(long, value_delimiter = ',')]
+        groups: Vec<String>,
+        /// Reference group (effects are other minus reference; default: a level named control/HC/pre, else the first).
+        #[arg(long)]
+        control: Option<String>,
+        /// Covariates for the adjusted model, e.g. age,sex (numeric as is, text dummy-coded).
+        #[arg(long, value_delimiter = ',')]
+        covariates: Vec<String>,
+        /// Clinical scores to correlate with every feature (Spearman), e.g. moca,seizure_freq.
+        #[arg(long, value_delimiter = ',')]
+        correlate: Vec<String>,
+        /// Clinical columns for Table 1 (default: every column except id / group / pair-by).
+        #[arg(long, value_delimiter = ',')]
+        table1: Vec<String>,
+        /// Paired design: column identifying the subject; the group column then holds the two
+        /// conditions (e.g. pre / post).
+        #[arg(long)]
+        pair_by: Option<String>,
+        /// Only these sleep stages of the feature table (default: each stage analysed separately).
+        #[arg(long, value_delimiter = ',')]
+        stage: Vec<String>,
+        /// Only features whose name matches this regex (e.g. '^(pswe|hep|hrv)_').
+        #[arg(long)]
+        include: Option<String>,
+        /// Drop features whose name matches this regex.
+        #[arg(long)]
+        exclude: Option<String>,
+        /// Also test per-channel features (columns naming a 10-20 electrode); default: regional
+        /// and global features only, to keep the multiple-comparison burden reasonable.
+        #[arg(long)]
+        per_channel: bool,
+        /// FDR level.
+        #[arg(long, default_value_t = 0.05)]
+        alpha: f64,
+        /// Test family: auto (Shapiro-Wilk decides), parametric or nonparametric.
+        #[arg(long, default_value = "auto")]
+        test: String,
+        /// Minimum non-missing values per group for a feature to be tested.
+        #[arg(long, default_value_t = 3)]
+        min_n: usize,
+        /// Features shown in the figures and the report tables.
+        #[arg(long, default_value_t = 12)]
+        top: usize,
+    },
 }
 
 fn read_ids(p: &Option<PathBuf>) -> Result<Option<Vec<String>>> {
@@ -293,6 +395,7 @@ fn main() -> Result<()> {
                     ica: hep.ica,
                     cfar: !hep.no_cfar,
                     hep_opts: hep_opts.clone(),
+                    pswe: hep.pswe_opts()?,
                     dry_run,
                     refeature: false,
                     figures: !hep.no_figures,
@@ -342,6 +445,7 @@ fn main() -> Result<()> {
                     ica: hep.ica,
                     cfar: !hep.no_cfar,
                     hep_opts: hep_opts.clone(),
+                    pswe: hep.pswe_opts()?,
                     dry_run: false,
                     refeature: true,
                     figures: !hep.no_figures,
@@ -396,6 +500,35 @@ fn main() -> Result<()> {
             let n = neeg4speed::tools::regenerate_figures(&out)?;
             println!("wrote {n} figure(s) under {}", out.join("figures").display());
             println!("manifest: {}", neeg4speed::tools::write_manifest(&out)?.display());
+        }
+        Cmd::Stats {
+            clinical, group, features, out, id_column, feature_id_column, groups, control, covariates, correlate, table1, pair_by,
+            stage, include, exclude, per_channel, alpha, test, min_n, top,
+        } => {
+            use neeg4speed::stats::{StatsOptions, TestChoice};
+            let out = out.unwrap_or_else(|| {
+                let base = if features.is_dir() { features.clone() } else { features.parent().map(|p| p.to_path_buf()).unwrap_or_default() };
+                base.join("stats").join(&group)
+            });
+            let opts = StatsOptions {
+                features, clinical, id_column, feature_id_column, group, groups, control, covariates, correlate, table1, pair_by,
+                stages: stage,
+                include: include.map(|r| regex::Regex::new(&r)).transpose()?,
+                exclude: exclude.map(|r| regex::Regex::new(&r)).transpose()?,
+                per_channel, alpha,
+                test: match test.as_str() {
+                    "auto" => TestChoice::Auto,
+                    "parametric" => TestChoice::Parametric,
+                    "nonparametric" | "non-parametric" => TestChoice::Nonparametric,
+                    o => anyhow::bail!("--test must be auto, parametric or nonparametric, got {o}"),
+                },
+                min_n: min_n.max(2), top, out: out.clone(),
+            };
+            let files = neeg4speed::stats::run(&opts)?;
+            for f in files.iter().filter(|f| f.extension().map(|e| e == "html" || e == "md").unwrap_or(false)) {
+                println!("{}", f.display());
+            }
+            println!("Statistics written to {}", out.display());
         }
         Cmd::Dashboard { out, refresh } => {
             let p = dashboard::write(&out, refresh)?;

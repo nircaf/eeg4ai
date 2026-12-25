@@ -35,3 +35,9 @@ jobs:
           ./target/release/neeg4speed recordings demo.csv -o ci_out --csv -q
           test -f ci_out/manifest.json
           ls ci_out/figures/*/recordings/*.svg
+      - name: statistics match scipy / statsmodels
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          python3 -m pip install --quiet numpy pandas scipy statsmodels pyarrow
+          python3 validation/validate_stats.py --bin target/release/neeg4speed

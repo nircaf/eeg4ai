@@ -109,6 +109,19 @@ pub fn write_bandpower_features(fd: &FeatureDirs, pid: &str, raw: &Raw, segment_
     Ok(s)
 }
 
+/// Paroxysmal slow wave events of the cleaned segment: `features/pswe/<project>/<stage>/<pid>_pswe_{events,global,windows}.parquet`.
+/// Returns `pswe_*` scalars.
+pub fn write_pswe_features(fd: &FeatureDirs, pid: &str, raw: &Raw, segment_start_s: f64, o: &crate::features::pswe::PsweOptions) -> Result<Scalars> {
+    use crate::features::pswe;
+    let r = pswe::detect(raw, o)?;
+    let d = fd.dir("pswe")?;
+    let meta = pswe::meta(o, &r);
+    pswe::events_table(&fd.project, &fd.stage, pid, &r, segment_start_s).write(&d.join(format!("{pid}_pswe_events.parquet")), &meta)?;
+    pswe::global_table(&fd.project, &fd.stage, pid, &r, segment_start_s).write(&d.join(format!("{pid}_pswe_global.parquet")), &meta)?;
+    pswe::windows_table(&fd.project, &fd.stage, pid, &r, segment_start_s, o.threshold_hz).write(&d.join(format!("{pid}_pswe_windows.parquet")), &meta)?;
+    Ok(pswe::scalars(&r))
+}
+
 fn nanmean(v: &[f64]) -> f64 {
     let ok: Vec<f64> = v.iter().copied().filter(|x| x.is_finite()).collect();
     if ok.is_empty() {

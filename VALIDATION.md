@@ -244,3 +244,31 @@ In the head-to-head benchmark ([bench/results.md](bench/results.md)) the default
 The largest differences sit in the first and last few samples of the segment, on channels that are interpolated
 afterwards. They are 1,000 times below the 99.9 % accuracy bar. `--exact` keeps the bit-identical full-length path
 for audits.
+
+## Group statistics (`stats` subcommand; `src/stats/`)
+
+`validation/validate_stats.py` builds synthetic cohorts, runs `neeg4speed stats` and recomputes every
+reported number with scipy 1.15 / statsmodels 0.15: Shapiro-Wilk, Brown-Forsythe, Welch t, Mann-Whitney U
+(exact and asymptotic branches), Hedges' g, rank-biserial r, Kruskal-Wallis, Welch ANOVA
+(`anova_oneway(use_var="unequal")`), ANCOVA F / p / adjusted difference and CI (`smf.ols` +
+`compare_f_test`), paired t, Wilcoxon signed-rank (exact, permutation-with-ties and asymptotic
+branches), post hoc tests, Spearman ρ, Benjamini-Hochberg and Holm, χ² / Fisher exact for Table 1.
+
+| design | checked |
+|---|---|
+| 2 groups (40 / 35), covariates age + sex, correlation with a score | ✓ |
+| 3 groups (25 / 22 / 20), covariate, post hoc | ✓ |
+| small samples with ties (7 / 6) and without (6 / 5) | ✓ |
+| paired pre / post: n = 30, n = 12 with ties, n = 60 | ✓ |
+
+Result: 695 of 695 values agree (rtol 1e-6; Shapiro-Wilk p within 1e-4, as scipy uses a 7-digit normal quantile).
+
+```bash
+python3 validation/validate_stats.py --bin target/release/neeg4speed
+```
+
+## PSWE (`src/features/pswe.rs`)
+
+Unit tests check the median-frequency interpolation and detection of a synthetic 3 Hz burst (onset,
+offset, spatial extent, global event, rates). There is no Python reference implementation of this
+detector to compare against, so its definition is written out in the module docs and the file metadata.

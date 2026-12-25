@@ -18,6 +18,7 @@ pub mod raw;
 pub mod recordings;
 pub mod research;
 pub mod stages;
+pub mod stats;
 pub mod tools;
 pub mod tracker;
 pub mod yasa;

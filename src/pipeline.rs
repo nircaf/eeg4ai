@@ -48,6 +48,8 @@ pub struct RunConfig {
     pub cfar: bool,
     /// HEP amplitude feature windows / baseline / bins.
     pub hep_opts: crate::features::hep_features::HepFeatureOptions,
+    /// Paroxysmal slow wave event detection parameters.
+    pub pswe: crate::features::pswe::PsweOptions,
     /// Write SVG figures per patient (figures/<project>/<stage>/).
     pub figures: bool,
     /// Only list what would be done per patient, then exit.
@@ -1072,6 +1074,10 @@ fn process_patient(ctx: &Ctx, pid: &str, files: &[PathBuf]) {
                     match crate::research::write_bandpower_features(&ctx.feat, pid, &r, seg.start) {
                         Ok(v) => feats.extend(v),
                         Err(e) => feat_err("bandpower", e),
+                    }
+                    match crate::research::write_pswe_features(&ctx.feat, pid, &r, seg.start, &cfg.pswe) {
+                        Ok(v) => feats.extend(v),
+                        Err(e) => feat_err("pswe", e),
                     }
                     ctx.log.debug(&format!("[{stage}] [patient={pid}] timing: segment features {:.2}s", tf.elapsed().as_secs_f64()));
                 }

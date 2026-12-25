@@ -16,6 +16,7 @@
 - `neeg4speed recordings DIR -o OUT --csv`
 - `neeg4speed run DIR -o OUT --stage N3,R,W --csv`
 - `neeg4speed cohort -o OUT`
+- `neeg4speed stats -f OUT -c clinical.csv -g diagnosis --covariates age,sex` (group statistics + report)
 - Results index: `OUT/manifest.json`
 
 ## Background
