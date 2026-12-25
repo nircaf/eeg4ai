@@ -312,6 +312,12 @@ Issues and pull requests are welcome. `cargo test --release --lib` must pass, an
 Python comparisons in `validation/` green. [AGENTS.md](AGENTS.md#working-on-this-repository) has the ground rules.
 The README figures come from a real run via `docs/make_figures.py`.
 
+## Citing
+
+If you use eeg4ai in your research, please cite it. [CITATION.cff](CITATION.cff) has the details (GitHub's "Cite this
+repository" button reads it). The software paper is in [paper/](paper/), and the
+[white paper](docs/whitepaper/eeg4ai-whitepaper.pdf) has the full method and benchmark.
+
 ## License
 
 Dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option. eeg4ai ports algorithms from, and
