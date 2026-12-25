@@ -30,7 +30,7 @@ Steps:
 
 ## Also recommended: a preprint of the white paper
 
-`docs/whitepaper/eeg4ai-whitepaper.pdf` is a longer write-up with the full benchmark. Post it on arXiv (cs.MS or
+`docs/whitepaper/eeg4ai-whitepaper.pdf` is a longer write-up with the full benchmark. [docs/whitepaper/ARXIV.md](whitepaper/ARXIV.md) has the arXiv form fields ready to paste. Post it on arXiv (cs.MS or
 q-bio.QM; first submissions may need an endorsement) or bioRxiv (Neuroscience, "New Results" or "Tools & Resources")
 for a citable DOI, and cite it from the JOSS paper.
 
