@@ -238,6 +238,16 @@ fn main() -> Result<()> {
     eeg4ai::output::set_csv_mirror(cli.csv);
     eeg4ai::channels::set_extended_channel_names(!cli.reference_channels);
     eeg4ai::pipeline::set_exact(cli.exact);
+    // EEG4AI_STAGE_TIMES=1: print per-stage seconds as one JSON line on stderr at exit (benchmark aid)
+    struct StageDump;
+    impl Drop for StageDump {
+        fn drop(&mut self) {
+            if std::env::var_os("EEG4AI_STAGE_TIMES").is_some() {
+                eprintln!("{}", eeg4ai::logging::stage_times_json());
+            }
+        }
+    }
+    let _stage_dump = StageDump;
     if let Some(n) = cli.threads {
         rayon::ThreadPoolBuilder::new().num_threads(n.max(1)).build_global()?;
     }

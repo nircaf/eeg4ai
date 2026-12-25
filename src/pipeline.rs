@@ -645,6 +645,7 @@ fn process_file(ctx: &Ctx, pid: &str, file: &Path) -> Result<FileOutcome> {
     ctx.ls("Stage 4/6: reading EDF and preparing channels for staging.", Some(pid), fp, "INFO");
     let tp = Instant::now();
     let (raw, mut deferred) = load_and_preprocess_split(file)?;
+    crate::logging::stage_time("read + filter + resample", tp.elapsed().as_secs_f64());
     ctx.log.debug(&format!("[{stage}] [patient={pid}] timing: read+preprocess {:.2}s", tp.elapsed().as_secs_f64()));
     let all_names: Vec<String> = deferred.as_ref().map(|d| d.names.clone()).unwrap_or_else(|| raw.ch_names.clone());
 
@@ -666,6 +667,7 @@ fn process_file(ctx: &Ctx, pid: &str, file: &Path) -> Result<FileOutcome> {
 
     let tp = Instant::now();
     let mut st = stages::stage(raw, stage, cfg.n1_duration_min)?;
+    crate::logging::stage_time("sleep staging", tp.elapsed().as_secs_f64());
     let staging_outcome = std::mem::replace(&mut st.outcome, empty_outcome());
     ctx.log.debug(&format!("[{stage}] [patient={pid}] timing: yasa staging {:.2}s", tp.elapsed().as_secs_f64()));
     if std::env::var_os("EEG4AI_PROFILE").is_some() { eprintln!("[profile] staging {:.2}s {}", tp.elapsed().as_secs_f64(), crate::logging::mem_status()); }
@@ -750,10 +752,12 @@ fn process_file(ctx: &Ctx, pid: &str, file: &Path) -> Result<FileOutcome> {
     let res: Result<Segment> = (|| {
         let seg = sel.raw_staged.crop(start, end)?;
         drop(sel.raw_staged);
+        let td = Instant::now();
         let seg = match deferred.take() {
             Some(d) => d.merge(seg, d.segment(start, end, &sel.electrode)?)?, // frees the native-rate rows
             None => seg,
         };
+        crate::logging::stage_time("read + filter + resample", td.elapsed().as_secs_f64());
         let original = seg.last_time();
         ctx.ls(
             &format!("Stage 6/6: cleaning selected segment {start:.1}s-{end:.1}s (duration {:.1} min).", original / 60.0),
@@ -763,6 +767,7 @@ fn process_file(ctx: &Ctx, pid: &str, file: &Path) -> Result<FileOutcome> {
         );
         let tp = Instant::now();
         let (cleaned, clean_report) = stages::clean_with_report(seg, &file.to_string_lossy());
+        crate::logging::stage_time("cleaning (PyPREP + AutoReject)", tp.elapsed().as_secs_f64());
         let cleaned = cleaned?;
         ctx.log.debug(&format!("[{stage}] [patient={pid}] timing: clean_mne_raw {:.2}s", tp.elapsed().as_secs_f64()));
         if std::env::var_os("EEG4AI_PROFILE").is_some() { eprintln!("[profile] cleaning {:.2}s {}", tp.elapsed().as_secs_f64(), crate::logging::mem_status()); }
@@ -1117,6 +1122,7 @@ fn process_patient(ctx: &Ctx, pid: &str, files: &[PathBuf]) {
                     let hr = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| if use_cfar { stages::hep_cfar(r, pid) } else { stages::hep(r, pid) }))
                         .unwrap_or_else(|_| Err(anyhow!("panic in HEP computation")));
                     row.seconds_hep = th.elapsed().as_secs_f64();
+                    crate::logging::stage_time("HEP (R-peaks + averaging)", row.seconds_hep);
                     match hr {
                         Ok(Some(h)) => {
                             let p = ctx.hep_dir.join(format!("{pid}.parquet"));

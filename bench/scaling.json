@@ -1,0 +1,373 @@
+{
+ "machine": {
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.60GHz",
+  "cores": 4
+ },
+ "date": "2026-12-24",
+ "repeats": 3,
+ "hours": {
+  "1": {
+   "python": {
+    "wall_s": 47.9474261769999,
+    "cpu_s": 79.957257,
+    "peak_mib": 1982.546875,
+    "compute_s": 38.55685806274414,
+    "stage_times": {
+     "read + filter + resample": 5.683303063000153,
+     "sleep staging": 2.534001427000021,
+     "cleaning (PyPREP + AutoReject)": 28.49217578699995,
+     "HEP (R-peaks + averaging)": 1.2681614989999161
+    }
+   },
+   "eeg4ai": {
+    "wall_s": 6.539784293000025,
+    "cpu_s": 20.417261,
+    "peak_mib": 691.16796875,
+    "stage_times": {
+     "read + filter + resample": 1.41398783,
+     "sleep staging": 0.431997569,
+     "cleaning (PyPREP + AutoReject)": 4.005880344,
+     "HEP (R-peaks + averaging)": 0.193021666
+    }
+   },
+   "eeg4ai_exact": {
+    "wall_s": 7.948615017999941,
+    "cpu_s": 26.388431,
+    "peak_mib": 679.8984375,
+    "stage_times": {
+     "read + filter + resample": 1.9539689199999999,
+     "sleep staging": 0.705538621,
+     "cleaning (PyPREP + AutoReject)": 4.539427118,
+     "HEP (R-peaks + averaging)": 0.180558988
+    }
+   },
+   "eeg4ai_1thread": {
+    "wall_s": 16.381761493,
+    "cpu_s": 16.235068,
+    "peak_mib": 526.34375,
+    "stage_times": {
+     "read + filter + resample": 3.325070421,
+     "sleep staging": 0.875849651,
+     "cleaning (PyPREP + AutoReject)": 11.386477348,
+     "HEP (R-peaks + averaging)": 0.254630293
+    }
+   }
+  },
+  "2": {
+   "python": {
+    "wall_s": 58.207178815999896,
+    "cpu_s": 94.633471,
+    "peak_mib": 3557.49609375,
+    "compute_s": 48.41752004623413,
+    "stage_times": {
+     "read + filter + resample": 12.355167517000154,
+     "sleep staging": 4.512148860000025,
+     "cleaning (PyPREP + AutoReject)": 28.739804620000086,
+     "HEP (R-peaks + averaging)": 1.464282287999822
+    }
+   },
+   "eeg4ai": {
+    "wall_s": 9.409992755999838,
+    "cpu_s": 29.115721,
+    "peak_mib": 1259.3046875,
+    "stage_times": {
+     "read + filter + resample": 2.629452639,
+     "sleep staging": 0.955544582,
+     "cleaning (PyPREP + AutoReject)": 5.140600305,
+     "HEP (R-peaks + averaging)": 0.214177371
+    }
+   },
+   "eeg4ai_exact": {
+    "wall_s": 11.646501722000039,
+    "cpu_s": 37.978439,
+    "peak_mib": 1312.24609375,
+    "stage_times": {
+     "read + filter + resample": 3.958310914,
+     "sleep staging": 1.644634353,
+     "cleaning (PyPREP + AutoReject)": 5.251451964,
+     "HEP (R-peaks + averaging)": 0.207190052
+    }
+   },
+   "eeg4ai_1thread": {
+    "wall_s": 19.70108568799992,
+    "cpu_s": 19.563357,
+    "peak_mib": 970.85546875,
+    "stage_times": {
+     "read + filter + resample": 4.957452308,
+     "sleep staging": 1.905455768,
+     "cleaning (PyPREP + AutoReject)": 12.083596604,
+     "HEP (R-peaks + averaging)": 0.261432824
+    }
+   }
+  },
+  "4": {
+   "python": {
+    "wall_s": 73.70801853700004,
+    "cpu_s": 115.598624,
+    "peak_mib": 6881.69921875,
+    "compute_s": 63.6250433921814,
+    "stage_times": {
+     "read + filter + resample": 24.851407474000098,
+     "sleep staging": 9.328392186000201,
+     "cleaning (PyPREP + AutoReject)": 26.596600749000118,
+     "HEP (R-peaks + averaging)": 1.205652975999783
+    }
+   },
+   "eeg4ai": {
+    "wall_s": 11.1341334990002,
+    "cpu_s": 35.17005,
+    "peak_mib": 2361.41796875,
+    "stage_times": {
+     "read + filter + resample": 3.9823232720000004,
+     "sleep staging": 1.5339625959999998,
+     "cleaning (PyPREP + AutoReject)": 4.9039671049999995,
+     "HEP (R-peaks + averaging)": 0.181538715
+    }
+   },
+   "eeg4ai_exact": {
+    "wall_s": 17.311385684000015,
+    "cpu_s": 60.090655,
+    "peak_mib": 2398.9453125,
+    "stage_times": {
+     "read + filter + resample": 8.619421853999999,
+     "sleep staging": 3.087688222,
+     "cleaning (PyPREP + AutoReject)": 5.361432008,
+     "HEP (R-peaks + averaging)": 0.181234527
+    }
+   },
+   "eeg4ai_1thread": {
+    "wall_s": 25.81485796700008,
+    "cpu_s": 25.442538,
+    "peak_mib": 1876.72265625,
+    "stage_times": {
+     "read + filter + resample": 8.69774355,
+     "sleep staging": 3.938969808,
+     "cleaning (PyPREP + AutoReject)": 12.403293965,
+     "HEP (R-peaks + averaging)": 0.237077245
+    }
+   }
+  },
+  "6": {
+   "python": {
+    "wall_s": 100.65697482900009,
+    "cpu_s": 162.708691,
+    "peak_mib": 9778.484375,
+    "compute_s": 91.329514503479,
+    "stage_times": {
+     "read + filter + resample": 40.73658082299994,
+     "sleep staging": 18.1171602779998,
+     "cleaning (PyPREP + AutoReject)": 29.308711439000035,
+     "HEP (R-peaks + averaging)": 0.7409926850000375
+    }
+   },
+   "eeg4ai": {
+    "wall_s": 14.868315347999896,
+    "cpu_s": 46.299765,
+    "peak_mib": 4133.03515625,
+    "stage_times": {
+     "read + filter + resample": 6.16420593,
+     "sleep staging": 2.945952792,
+     "cleaning (PyPREP + AutoReject)": 4.972247605,
+     "HEP (R-peaks + averaging)": 0.152996149
+    }
+   },
+   "eeg4ai_exact": {
+    "wall_s": 24.246908116999975,
+    "cpu_s": 84.13903499999999,
+    "peak_mib": 3967.34375,
+    "stage_times": {
+     "read + filter + resample": 13.823559422999999,
+     "sleep staging": 5.00542718,
+     "cleaning (PyPREP + AutoReject)": 4.774050155,
+     "HEP (R-peaks + averaging)": 0.139181612
+    }
+   },
+   "eeg4ai_1thread": {
+    "wall_s": 32.462910069000145,
+    "cpu_s": 32.215972,
+    "peak_mib": 3032.30078125,
+    "stage_times": {
+     "read + filter + resample": 12.468739269,
+     "sleep staging": 6.754944524,
+     "cleaning (PyPREP + AutoReject)": 12.605572831,
+     "HEP (R-peaks + averaging)": 0.172106278
+    }
+   }
+  }
+ },
+ "channels": {
+  "6": {
+   "python": {
+    "wall_s": 30.56717394400016,
+    "cpu_s": 37.676178,
+    "peak_mib": 1659.609375,
+    "compute_s": 20.93826961517334,
+    "stage_times": {
+     "read + filter + resample": 5.1161374560001605,
+     "sleep staging": 2.5679294940005093,
+     "cleaning (PyPREP + AutoReject)": 11.992361354999957,
+     "HEP (R-peaks + averaging)": 0.8598705780000273
+    }
+   },
+   "eeg4ai": {
+    "wall_s": 3.9539029699999446,
+    "cpu_s": 11.64226,
+    "peak_mib": 911.19921875,
+    "stage_times": {
+     "read + filter + resample": 1.436095874,
+     "sleep staging": 0.625724485,
+     "cleaning (PyPREP + AutoReject)": 1.585874588,
+     "HEP (R-peaks + averaging)": 0.136374974
+    }
+   }
+  },
+  "12": {
+   "python": {
+    "wall_s": 38.154489039000055,
+    "cpu_s": 47.258491,
+    "peak_mib": 2278.23828125,
+    "compute_s": 28.747721672058105,
+    "stage_times": {
+     "read + filter + resample": 8.258081359000244,
+     "sleep staging": 3.52214426799992,
+     "cleaning (PyPREP + AutoReject)": 15.228593657000147,
+     "HEP (R-peaks + averaging)": 1.0572661000001062
+    }
+   },
+   "eeg4ai": {
+    "wall_s": 5.7911428479997085,
+    "cpu_s": 16.758432,
+    "peak_mib": 1033.15234375,
+    "stage_times": {
+     "read + filter + resample": 1.8303677180000002,
+     "sleep staging": 0.767498617,
+     "cleaning (PyPREP + AutoReject)": 2.647545973,
+     "HEP (R-peaks + averaging)": 0.168304055
+    }
+   }
+  },
+  "19": {
+   "python": {
+    "wall_s": 56.36598147900031,
+    "cpu_s": 92.84263499999999,
+    "peak_mib": 3437.72265625,
+    "compute_s": 47.092371225357056,
+    "stage_times": {
+     "read + filter + resample": 12.546919259001243,
+     "sleep staging": 4.840232478999496,
+     "cleaning (PyPREP + AutoReject)": 27.503287392999937,
+     "HEP (R-peaks + averaging)": 1.2880889399998523
+    }
+   },
+   "eeg4ai": {
+    "wall_s": 8.759785065000415,
+    "cpu_s": 27.066256,
+    "peak_mib": 1264.60546875,
+    "stage_times": {
+     "read + filter + resample": 2.417045453,
+     "sleep staging": 0.900336126,
+     "cleaning (PyPREP + AutoReject)": 4.74457125,
+     "HEP (R-peaks + averaging)": 0.190722514
+    }
+   }
+  }
+ },
+ "threads": {
+  "1": {
+   "eeg4ai": {
+    "wall_s": 22.8948129219998,
+    "cpu_s": 22.821757,
+    "peak_mib": 1862.98046875,
+    "stage_times": {
+     "read + filter + resample": 7.65455644,
+     "sleep staging": 3.432245355,
+     "cleaning (PyPREP + AutoReject)": 11.251526963,
+     "HEP (R-peaks + averaging)": 0.211263526
+    }
+   },
+   "eeg4ai_exact": {
+    "wall_s": 36.34149939600002,
+    "cpu_s": 36.273834,
+    "peak_mib": 2266.7421875,
+    "stage_times": {
+     "read + filter + resample": 18.113935162,
+     "sleep staging": 6.305503687,
+     "cleaning (PyPREP + AutoReject)": 11.362374751,
+     "HEP (R-peaks + averaging)": 0.205941273
+    }
+   }
+  },
+  "2": {
+   "eeg4ai": {
+    "wall_s": 14.179504840999925,
+    "cpu_s": 25.313606,
+    "peak_mib": 2003.98828125,
+    "stage_times": {
+     "read + filter + resample": 4.607560341,
+     "sleep staging": 2.023786532,
+     "cleaning (PyPREP + AutoReject)": 6.750900904,
+     "HEP (R-peaks + averaging)": 0.183504915
+    }
+   },
+   "eeg4ai_exact": {
+    "wall_s": 23.773562339000364,
+    "cpu_s": 44.382701,
+    "peak_mib": 2270.10546875,
+    "stage_times": {
+     "read + filter + resample": 11.174001606000001,
+     "sleep staging": 3.741977667,
+     "cleaning (PyPREP + AutoReject)": 7.978416945,
+     "HEP (R-peaks + averaging)": 0.199966043
+    }
+   }
+  },
+  "3": {
+   "eeg4ai": {
+    "wall_s": 11.881174571999964,
+    "cpu_s": 30.427011999999998,
+    "peak_mib": 2206.4765625,
+    "stage_times": {
+     "read + filter + resample": 4.1693900930000005,
+     "sleep staging": 1.929681786,
+     "cleaning (PyPREP + AutoReject)": 5.095767524,
+     "HEP (R-peaks + averaging)": 0.183034202
+    }
+   },
+   "eeg4ai_exact": {
+    "wall_s": 18.964927572000306,
+    "cpu_s": 52.248968000000005,
+    "peak_mib": 2316.80078125,
+    "stage_times": {
+     "read + filter + resample": 9.662557468,
+     "sleep staging": 3.159352982,
+     "cleaning (PyPREP + AutoReject)": 5.513641596,
+     "HEP (R-peaks + averaging)": 0.18666977
+    }
+   }
+  },
+  "4": {
+   "eeg4ai": {
+    "wall_s": 10.546758543000124,
+    "cpu_s": 32.73219,
+    "peak_mib": 2344.61328125,
+    "stage_times": {
+     "read + filter + resample": 3.42351477,
+     "sleep staging": 1.709308168,
+     "cleaning (PyPREP + AutoReject)": 4.778208338,
+     "HEP (R-peaks + averaging)": 0.165670915
+    }
+   },
+   "eeg4ai_exact": {
+    "wall_s": 15.414039114999923,
+    "cpu_s": 52.904999,
+    "peak_mib": 2428.66015625,
+    "stage_times": {
+     "read + filter + resample": 7.412220528,
+     "sleep staging": 2.703771013,
+     "cleaning (PyPREP + AutoReject)": 4.738710936,
+     "HEP (R-peaks + averaging)": 0.168206171
+    }
+   }
+  }
+ }
+}

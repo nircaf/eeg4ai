@@ -70,6 +70,28 @@ An agent analysing EEG needs:
 
 No existing EEG toolkit is built around all four. eeg4ai is.
 
+### 1.3 Related work: Rust rewrites of Python tools
+
+eeg4ai follows a pattern that has reshaped several parts of the Python ecosystem: a performance-critical core is
+rewritten in Rust, its behaviour is pinned to the incumbent tool, and the result is offered as a drop-in
+replacement. Examples include:
+- **Polars**, a DataFrame library [11];
+- **Ruff**, a linter and formatter [12];
+- **uv**, a package installer [13];
+- Hugging Face **tokenizers** [14];
+- **pydantic-core**, the validation engine behind Pydantic v2 [15].
+
+These projects benchmark their claims in a recognisable way, and we follow it:
+1. end-to-end time against the incumbent on the same inputs and machine;
+2. how that time scales with input size and with the number of threads;
+3. a per-operation or per-query breakdown showing where the gains come from;
+4. memory use.
+
+EEG analysis has not yet had such a rewrite. Its established tools (MNE-Python [1], EEGLAB [10], FieldTrip, Brainstorm) are
+written in Python or MATLAB, and the speed of their pipelines is rarely reported. eeg4ai adds one property those
+rewrites seldom need but science does: equivalence with the incumbent is checked value by value, not only through
+its test suite.
+
 ## 2. Design
 
 ### 2.1 Numerical fidelity by construction
@@ -208,6 +230,41 @@ HEP polarity flips. In `--exact` mode the cleaned signals are bit-identical. The
 at most {worst_exact}, about 25 times float64 machine epsilon, which comes from the summation order inside the
 averaging.
 
+### 4.3 Scaling with recording length, channels and threads
+
+`bench/scaling.py` generates recordings of 1 to 6 hours and with 6 to 19 EEG channels, and runs both pipelines on
+each, recording the time spent in every stage. eeg4ai is also run with 1 to 4 threads.
+
+![Wall time, peak memory and speed-up against recording length (19 EEG channels, 512 Hz).](../img/scaling-light.png)
+
+{scaling_table}
+
+- **Throughput.** On the {max_h} h recording eeg4ai processes {thr_e4} hours of EEG per minute, against Python's
+  {thr_py}. That is {sp_max_h}× faster, with {mem_max_h}× less peak memory.
+- **How the cost grows.** Both pipelines have a whole-night part (reading, filtering, resampling, staging), which grows
+  linearly with length, and a segment part (cleaning, HEP), which does not, because the segment is capped at 20
+  minutes. Python's whole-night part grows by {py_slope} s per recorded hour and eeg4ai's by {e4_slope} s.
+- **Memory.** Python's peak memory grows by {py_mem_slope} GiB per recorded hour and eeg4ai's by {e4_mem_slope} GiB.
+  A 6-hour recording needs {py_mem_6} GiB in Python and {e4_mem_6} GiB in eeg4ai.
+
+![Where the time goes: per-stage time on the longest recording, Python against eeg4ai.](../img/stages-light.png)
+
+**Per stage.** Every stage is faster, from {stage_min}× to {stage_max}×:
+
+{stage_table}
+
+The largest gain is in reading, filtering and resampling ({stage_pre}×). That stage combines native code with
+segment-local processing (Section 3.3). Cleaning and HEP are exact ports of the same algorithms, so their gains
+({stage_clean}× and {stage_hep}×) are those of compiled, parallel code alone.
+
+![Thread scaling on the 4 h recording (left) and channel-count scaling on a 2 h recording (right).](../img/threads-light.png)
+
+- **Threads.** On 4 threads eeg4ai is {thr4}× faster than on one; with `--exact` the gain is {thr4_exact}×. Even on
+  one thread it is {one_thread_max_h}× faster than Python on the {max_h} h recording, so the gains are not only
+  parallelism.
+- **Channels.** Going from {ch_lo} to {ch_hi} EEG channels on a 2 h recording costs Python {ch_py_delta} s more and
+  eeg4ai {ch_e4_delta} s more.
+
 ## 5. A baseline for agent-driven EEG analysis
 
 We propose eeg4ai as **the new baseline for EEG analysis performed by AI agents and LLM tools**. Three properties
@@ -254,3 +311,9 @@ results and the scripts that produced every figure in this paper are in `bench/`
 7. Pion-Tonachini L, Kreutz-Delgado K, Makeig S. ICLabel: an automated electroencephalographic independent component classifier, dataset, and website. *NeuroImage* 198:181–197 (2019).
 8. Ablin P, Cardoso J-F, Gramfort A. Faster independent component analysis by preconditioning with Hessian approximations. *IEEE Transactions on Signal Processing* 66(15):4040–4049 (2018).
 9. Kemp B, et al. A simple format for exchange of digitized polygraphic recordings. *Electroencephalography and Clinical Neurophysiology* 82:391–393 (1992).
+10. Delorme A, Makeig S. EEGLAB: an open source toolbox for analysis of single-trial EEG dynamics including independent component analysis. *Journal of Neuroscience Methods* 134:9–21 (2004).
+11. Vink R, et al. Polars: DataFrames for the new era. Software, <https://github.com/pola-rs/polars>.
+12. Astral. Ruff: an extremely fast Python linter and code formatter, written in Rust. Software, <https://github.com/astral-sh/ruff>.
+13. Astral. uv: an extremely fast Python package and project manager, written in Rust. Software, <https://github.com/astral-sh/uv>.
+14. Hugging Face. Tokenizers: fast state-of-the-art tokenizers optimized for research and production. Software, <https://github.com/huggingface/tokenizers>.
+15. Pydantic. pydantic-core: core validation logic for Pydantic, written in Rust. Software, <https://github.com/pydantic/pydantic-core>.

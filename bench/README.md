@@ -30,6 +30,7 @@ These outputs are compared:
 - **Cleaned EEG segments:** every sample, plus channel names and types.
 - **HEP and ECG-locked averages:** every value, plus channel order and polarity flips.
 - **R-peaks:** exact sample indices.
+- **Scaling:** `bench/scaling.py` sweeps recording length (1–6 h), channel count (6–19) and threads (1–4), and records per-stage times on both sides (`--stage-times` in the Python runner, `EEG4AI_STAGE_TIMES=1` for eeg4ai). `bench/plot_scaling.py` draws the figures.
 - **Both eeg4ai modes:** the default (segment-local) run and the `--exact` run are each timed and compared with Python.
 - **Recording feature rows:** every column. Header and text columns must match exactly. Float columns are compared by relative difference, skipping values within 1e-12 of the column's scale, which are round-off around a zero mean.
 

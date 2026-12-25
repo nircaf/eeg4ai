@@ -79,6 +79,34 @@ the **same work**. Each figure is the median of 3 runs. [bench/](bench/) has the
 - **At study scale:** extrapolating the measured per-hour rates linearly, sleep-stage processing of 1,000 overnight (8 h) recordings on one 4-core machine takes about 47 hours in Python and about 8 hours in eeg4ai.
 <!-- bench:end -->
 
+### Scaling: recording length, stages, threads and channels
+
+Benchmarks in the style of other Rust rewrites of Python tools (Polars, Ruff, uv): how the time grows with input size
+and threads, and where it goes. Each point is a fresh synthetic recording (19 EEG channels, 512 Hz unless noted);
+the numbers are in [bench/scaling.md](bench/scaling.md) and the harness is [bench/scaling.py](bench/scaling.py).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/scaling-dark.png">
+  <img src="docs/img/scaling-light.png" width="100%" alt="Left: wall time against recording length from 1 to 6 hours. Python rises from 48 to 101 s, eeg4ai from 6.5 to 15 s, eeg4ai --exact from 8 to 24 s, eeg4ai on one thread from 16 to 32 s. Middle: peak memory, Python 1.9 to 9.5 GiB, eeg4ai 0.7 to 4.0 GiB. Right: speed-up over Python, 6.2 to 7.3 times for eeg4ai and 4.2 to 6.0 times with --exact.">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/stages-dark.png">
+  <img src="docs/img/stages-light.png" width="100%" alt="Per-stage time on a 6 hour recording. Read, filter and resample: Python 40.7 s, eeg4ai 6.2 s, 6.6 times faster. Sleep staging: 18.1 s against 2.9 s, 6.1 times. Cleaning with PyPREP and AutoReject: 29.3 s against 5.0 s, 5.9 times. HEP: 0.7 s against 0.15 s, 4.8 times. Start-up and I/O: 11.8 s against 0.6 s.">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/threads-dark.png">
+  <img src="docs/img/threads-light.png" width="100%" alt="Left: eeg4ai speed-up over one thread on a 4 hour recording, 2.2 times on 4 threads (2.4 times with --exact), against the ideal line. Right: wall time against EEG channel count on a 2 hour recording, Python 31 to 56 s, eeg4ai 4.0 to 8.8 s.">
+</picture>
+
+- **Throughput:** on a 6-hour recording eeg4ai processes 24 hours of EEG per minute, against Python's 3.6.
+- **Every stage is faster**, by 4.8–6.6×. Cleaning and HEP, which are exact ports, gain 5.9× and 4.8× from compiled, parallel code alone.
+- **Not just threads:** on a single thread eeg4ai is still 3.1× faster than Python on the 6-hour recording.
+- **Memory grows half as fast:** 0.7 GiB per recorded hour, against Python's 1.5 GiB.
+
+### Accuracy
+
 Across the benchmark, **26 million output values** were compared one by one:
 
 | output | compared | result |

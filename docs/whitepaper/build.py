@@ -76,8 +76,50 @@ def numbers():
     }
 
 
+def scaling_numbers():
+    """Numbers for section 4.3 from bench/scaling.json (bench/scaling.py)."""
+    import numpy as np
+    from plot_scaling import STAGES
+    r = json.load(open(ROOT / "bench" / "scaling.json"))
+    H, C, T = r["hours"], r["channels"], r["threads"]
+    hs = sorted(H, key=float); x = np.array([float(h) for h in hs])
+    mh = hs[-1]; P, E = H[mh]["python"], H[mh]["eeg4ai"]
+    night = lambda side, h: sum(H[h][side]["stage_times"].get(k, 0) for k in STAGES[:2])
+    slope = lambda ys: float(np.polyfit(x, ys, 1)[0])
+    rows = ["| length | Python | eeg4ai | faster | eeg4ai --exact | eeg4ai, 1 thread | peak memory (GiB) |",
+            "|---:|---:|---:|---:|---:|---:|---:|"]
+    for h in hs:
+        p, e = H[h]["python"], H[h]["eeg4ai"]
+        rows.append(f"| {h} h | {p['wall_s']:.1f} s | {e['wall_s']:.1f} s | **{p['wall_s'] / e['wall_s']:.1f}×** | "
+                    f"{H[h]['eeg4ai_exact']['wall_s']:.1f} s | {H[h]['eeg4ai_1thread']['wall_s']:.1f} s | "
+                    f"{p['peak_mib'] / 1024:.1f} → {e['peak_mib'] / 1024:.1f} |")
+    ps, es = P["stage_times"], E["stage_times"]
+    sp = {k: ps.get(k, 0) / max(es.get(k, 0), 1e-9) for k in STAGES}
+    srows = ["| stage | Python | eeg4ai | faster |", "|---|---:|---:|---:|"]
+    srows += [f"| {k} | {ps.get(k, 0):.1f} s | {es.get(k, 0):.2f} s | **{sp[k]:.1f}×** |" for k in STAGES]
+    ts = sorted(T, key=int); cs = sorted(C, key=int)
+    f1 = lambda v: f"{v:.1f}"
+    return {
+        "scaling_table": "\n".join(rows), "stage_table": "\n".join(srows), "max_h": mh,
+        "thr_e4": f1(float(mh) * 60 / E["wall_s"]), "thr_py": f1(float(mh) * 60 / P["wall_s"]),
+        "sp_max_h": f1(P["wall_s"] / E["wall_s"]), "mem_max_h": f1(P["peak_mib"] / E["peak_mib"]),
+        "py_slope": f1(slope([night("python", h) for h in hs])), "e4_slope": f1(slope([night("eeg4ai", h) for h in hs])),
+        "py_mem_slope": f1(slope([H[h]["python"]["peak_mib"] / 1024 for h in hs])),
+        "e4_mem_slope": f1(slope([H[h]["eeg4ai"]["peak_mib"] / 1024 for h in hs])),
+        "py_mem_6": f1(P["peak_mib"] / 1024), "e4_mem_6": f1(E["peak_mib"] / 1024),
+        "stage_min": f1(min(sp.values())), "stage_max": f1(max(sp.values())),
+        "stage_pre": f1(sp[STAGES[0]]), "stage_clean": f1(sp[STAGES[2]]), "stage_hep": f1(sp[STAGES[3]]),
+        "thr4": f1(T[ts[0]]["eeg4ai"]["wall_s"] / T[ts[-1]]["eeg4ai"]["wall_s"]),
+        "thr4_exact": f1(T[ts[0]]["eeg4ai_exact"]["wall_s"] / T[ts[-1]]["eeg4ai_exact"]["wall_s"]),
+        "one_thread_max_h": f1(P["wall_s"] / H[mh]["eeg4ai_1thread"]["wall_s"]),
+        "ch_lo": cs[0], "ch_hi": cs[-1],
+        "ch_py_delta": f1(C[cs[-1]]["python"]["wall_s"] - C[cs[0]]["python"]["wall_s"]),
+        "ch_e4_delta": f1(C[cs[-1]]["eeg4ai"]["wall_s"] - C[cs[0]]["eeg4ai"]["wall_s"]),
+    }
+
+
 def main():
-    md = (HERE / "whitepaper.template.md").read_text().format(**numbers())
+    md = (HERE / "whitepaper.template.md").read_text().format(**numbers(), **scaling_numbers())
     out_md = HERE / "eeg4ai-whitepaper.md"
     out_md.write_text(md)
     css = HERE / "paper.css"

@@ -14,6 +14,36 @@ REPO = os.path.abspath(os.environ.get('EEG4AI_PY_REFERENCE') or os.path.join(os.
 sys.path.insert(0, REPO)
 
 
+_DEPTH = [0]
+
+
+def _wrap(owner, name, stage, timers):
+    """Time calls of owner.name into timers[stage]; only the outermost timed call counts."""
+    import functools
+    orig = getattr(owner, name)
+
+    @functools.wraps(orig)
+    def w(*args, **kw):
+        if _DEPTH[0]:
+            return orig(*args, **kw)
+        _DEPTH[0] += 1
+        t = time.perf_counter()
+        try:
+            return orig(*args, **kw)
+        finally:
+            timers[stage] = timers.get(stage, 0.0) + time.perf_counter() - t
+            _DEPTH[0] -= 1
+    setattr(owner, name, w)
+
+
+def _install_stage_timers(mne, timers):
+    st = 'read + filter + resample'
+    _wrap(mne.io, 'read_raw_edf', st, timers)
+    from mne.io import BaseRaw
+    for m in ('notch_filter', 'filter', 'resample'):
+        _wrap(BaseRaw, m, st, timers)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--edf-root', required=True)
@@ -22,6 +52,8 @@ def main():
     ap.add_argument('--dump', default=None)
     ap.add_argument('--step-sec', type=int, default=5)
     ap.add_argument('--no-dump', action='store_true', help='plain run (no intermediate capture), for timing')
+    ap.add_argument('--stage-times', action='store_true',
+                    help='with --no-dump: also time the pipeline stages (outermost call wins) and print them')
     a = ap.parse_args()
     edf_root = os.path.abspath(a.edf_root)
     dump = os.path.abspath(a.dump or os.path.join(a.workdir, 'py_dump'))
@@ -30,9 +62,18 @@ def main():
     os.chdir(a.workdir)
     sys.argv = ['x']
     import mne
+    timers = {}
+    if a.stage_times:
+        _install_stage_timers(mne, timers)
     import HEP_parquet_generation as H
     import edf_cleaning
     import yasa
+    if a.stage_times:
+        _wrap(H, 'prep_for_yasa', 'sleep staging', timers)
+        _wrap(H, 'rename_channels', 'read + filter + resample', timers)
+        _wrap(yasa.SleepStaging, '__init__', 'sleep staging', timers)
+        _wrap(yasa.SleepStaging, 'predict', 'sleep staging', timers)
+        _wrap(edf_cleaning, 'clean_mne_raw', 'cleaning (PyPREP + AutoReject)', timers)
 
     counter = {'n': 0}
     if a.no_dump:
@@ -41,10 +82,14 @@ def main():
         spec = importlib.util.spec_from_file_location('hep6', os.path.join(REPO, '6_hep_group_comparison.py'))
         hep6 = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(hep6)
+        if a.stage_times:
+            _wrap(hep6, '_process_patient_worker', 'HEP (R-peaks + averaging)', timers)
         project = H.get_project_name(edf_root)
         for p in sorted(glob.glob(os.path.join('pickles_sleep_stage', project, a.stage, '*.pkl'))):
             hep6._process_patient_worker((p, os.path.basename(p).split(f'_{a.stage}_')[0], False, project))
         print(json.dumps({'t_total': time.time() - t0}))
+        if a.stage_times:
+            print(json.dumps({'stage_times': timers}))
         return
 
     def save(name, arr):

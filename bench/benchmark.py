@@ -65,12 +65,19 @@ def measure(cmd, cwd=None, env=None):
         if line.startswith('{"t_total"'):
             m["compute_s"] = json.loads(line)["t_total"]  # Python: time inside the pipeline, after imports
             break
+    for stream in ("out", "err"):  # per-stage seconds (--stage-times / EEG4AI_STAGE_TIMES)
+        for line in buf[stream].decode(errors="replace").splitlines()[::-1]:
+            if line.startswith('{"stage_times"'):
+                m["stage_times"] = json.loads(line)["stage_times"]
+                break
     return m
 
 
 def repeat(n, fn):
     runs = [fn() for _ in range(n)]
-    med = {k: statistics.median(r[k] for r in runs) for k in runs[0] if all(k in r for r in runs)}
+    med = {k: statistics.median(r[k] for r in runs) for k in runs[0] if all(k in r for r in runs) and k != "stage_times"}
+    if all("stage_times" in r for r in runs):
+        med["stage_times"] = {k: statistics.median(r["stage_times"].get(k, 0.0) for r in runs) for k in runs[0]["stage_times"]}
     return {**med, "runs": runs}
 
 

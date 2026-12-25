@@ -92,3 +92,21 @@ pub fn mem_status() -> String {
     let get = |k: &str| s.lines().find(|l| l.starts_with(k)).and_then(|l| l.split_whitespace().nth(1)).and_then(|v| v.parse::<f64>().ok()).unwrap_or(0.0) / 1024.0;
     if s.is_empty() { String::new() } else { format!("rss {:.0} MiB, peak {:.0} MiB", get("VmRSS:"), get("VmHWM:")) }
 }
+
+static STAGE_TIMES: std::sync::Mutex<Vec<(String, f64)>> = std::sync::Mutex::new(Vec::new());
+
+/// Add `secs` to the named pipeline stage (summed over recordings; benchmark aid, see EEG4AI_STAGE_TIMES).
+pub fn stage_time(name: &str, secs: f64) {
+    let mut v = STAGE_TIMES.lock().unwrap();
+    match v.iter_mut().find(|(n, _)| n == name) {
+        Some(e) => e.1 += secs,
+        None => v.push((name.to_string(), secs)),
+    }
+}
+
+/// `{"stage_times": {...}}` for the stages timed so far.
+pub fn stage_times_json() -> String {
+    let v = STAGE_TIMES.lock().unwrap();
+    let m: serde_json::Map<String, serde_json::Value> = v.iter().map(|(n, t)| (n.clone(), serde_json::json!(t))).collect();
+    serde_json::json!({ "stage_times": m }).to_string()
+}
