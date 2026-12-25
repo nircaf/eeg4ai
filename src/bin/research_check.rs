@@ -9,9 +9,9 @@
 //! Prints a JSON report (max relative difference per column, discrete mismatches, timings).
 
 use anyhow::{bail, Context, Result};
-use eeg4ai::features::{bandpower, hrv, hypnogram, qc};
-use eeg4ai::raw::{ChType, Raw};
-use eeg4ai::*;
+use neeg4speed::features::{bandpower, hrv, hypnogram, qc};
+use neeg4speed::raw::{ChType, Raw};
+use neeg4speed::*;
 use serde_json::{json, Map, Value};
 use std::collections::BTreeSet;
 use std::io::Read;
@@ -259,7 +259,7 @@ fn check_bandpower(args: &[String]) -> Result<Value> {
     }
     let nch = sb.channels.len();
     for (name, _, col) in &tab.columns {
-        let eeg4ai::features::research_table::Col::F64N(v) = col else { continue };
+        let neeg4speed::features::research_table::Col::F64N(v) = col else { continue };
         let key = name.as_str();
         if refj["epochs"][0][0].get(key).is_none() {
             continue;

@@ -7,9 +7,9 @@
 //! (hep_<pid>.npy, hep_times_<pid>.npy, rpeaks_<pid>.npy, ecg_hep_<pid>.npy, summary.json).
 //! Prints a JSON line with the comparison and exits non-zero on any discrete mismatch.
 
-use eeg4ai::hep::{self, FileDataDebug, InvertDebug};
-use eeg4ai::npy;
-use eeg4ai::raw::{ChType, Raw};
+use neeg4speed::hep::{self, FileDataDebug, InvertDebug};
+use neeg4speed::npy;
+use neeg4speed::raw::{ChType, Raw};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 use std::time::Instant;
@@ -88,18 +88,18 @@ fn main() -> anyhow::Result<()> {
         let order: usize = args[2].parse()?;
         let wn: Vec<f64> = args[3..].iter().map(|s| s.parse().unwrap()).collect();
         let bt = if wn.len() == 2 { "bandpass" } else { "lowpass" };
-        let (b, a) = eeg4ai::dsp::scipy_signal::butter(order, &wn, bt);
-        let (be, ae) = eeg4ai::hep::npops::butter_exact(order, &wn, bt);
+        let (b, a) = neeg4speed::dsp::scipy_signal::butter(order, &wn, bt);
+        let (be, ae) = neeg4speed::hep::npops::butter_exact(order, &wn, bt);
         println!("{}", json!({"b": b, "a": a, "b_exact": be, "a_exact": ae}));
         return Ok(());
     }
     if args.get(1).map(|s| s.as_str()) == Some("--xqrs-consts") {
         // hep_check --xqrs-consts FS : ricker wavelet + gains, for comparison with wfdb
         let fs: f64 = args[2].parse()?;
-        use eeg4ai::hep::xqrs::{get_filter_gain, ricker};
+        use neeg4speed::hep::xqrs::{get_filter_gain, ricker};
         let qw = (0.1 * fs) as usize;
         let wav = ricker(qw, 4.0);
-        let (b, a) = eeg4ai::hep::npops::butter_exact(2, &[5.0 * 2.0 / fs, 20.0 * 2.0 / fs], "bandpass");
+        let (b, a) = neeg4speed::hep::npops::butter_exact(2, &[5.0 * 2.0 / fs, 20.0 * 2.0 / fs], "bandpass");
         println!("{}", json!({"ricker": wav, "filter_gain": get_filter_gain(&b, &a, 12.5, fs) * 2.0,
             "mwi_gain": get_filter_gain(&wav, &[1.0], 12.5, fs) * 2.0, "ricker_learn": ricker(((0.05*fs) as usize) * 2, 4.0)}));
         return Ok(());

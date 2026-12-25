@@ -212,7 +212,7 @@ fn analyze(raw: Raw, name: &str, project: &str, opts: &RecordingOptions) -> Resu
     let mut cpath = None;
     if opts.write_cleaned {
         let p = opts.out_dir.join("cleaned_segments").join(project).join(format!("{name}.parquet"));
-        crate::output::write_segment(&p, &cleaned, &[("eeg4ai.source_name".into(), name.to_string())])?;
+        crate::output::write_segment(&p, &cleaned, &[("neeg4speed.source_name".into(), name.to_string())])?;
         cpath = Some(p);
     }
     let t1 = std::time::Instant::now();

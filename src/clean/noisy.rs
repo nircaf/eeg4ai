@@ -458,14 +458,14 @@ pub fn find_all_bads(inp: &NoisyInput, ransac: bool, rng: Option<&mut RandomStat
     Ok(r)
 }
 
-/// Sub-stage timer printed to stderr when EEG4AI_CLEAN_PROFILE is set (development aid).
+/// Sub-stage timer printed to stderr when NEEG4SPEED_CLEAN_PROFILE is set (development aid).
 pub(crate) struct Prof {
     on: bool,
     t: std::time::Instant,
 }
 impl Prof {
     pub(crate) fn new() -> Prof {
-        Prof { on: std::env::var_os("EEG4AI_CLEAN_PROFILE").is_some(), t: std::time::Instant::now() }
+        Prof { on: std::env::var_os("NEEG4SPEED_CLEAN_PROFILE").is_some(), t: std::time::Instant::now() }
     }
     pub(crate) fn tick(&mut self, what: &str) {
         if self.on {

@@ -1,15 +1,15 @@
-# Publishing the eeg4ai paper
+# Publishing the nEEG4speed paper
 
 ## Recommended: Journal of Open Source Software (JOSS)
 
 JOSS (<https://joss.theoj.org>) publishes short, peer-reviewed papers about research software. Review is open, on
 GitHub, and there are no fees; papers get a Crossref DOI. The submission is `paper/paper.md` + `paper/paper.bib`.
 
-Requirements, and where eeg4ai stands:
+Requirements, and where nEEG4speed stands:
 
 | JOSS requirement | status |
 |---|---|
-| public repository, browsable without registration | **to do**: make `nircaf/eeg4ai` public |
+| public repository, browsable without registration | **to do**: make `nircaf/nEEG4speed` public |
 | OSI-approved licence | done: MIT OR Apache-2.0 |
 | substantial scholarly effort, research application | done |
 | documentation: installation, example usage, API/CLI reference | done: README, docs/REFERENCE.md, AGENTS.md |
@@ -30,7 +30,7 @@ Steps:
 
 ## Also recommended: a preprint of the white paper
 
-`docs/whitepaper/eeg4ai-whitepaper.pdf` is a longer write-up with the full benchmark. [docs/whitepaper/ARXIV.md](whitepaper/ARXIV.md) has the arXiv form fields ready to paste. Post it on arXiv (cs.MS or
+`docs/whitepaper/neeg4speed-whitepaper.pdf` is a longer write-up with the full benchmark. [docs/whitepaper/ARXIV.md](whitepaper/ARXIV.md) has the arXiv form fields ready to paste. Post it on arXiv (cs.MS or
 q-bio.QM; first submissions may need an endorsement) or bioRxiv (Neuroscience, "New Results" or "Tools & Resources")
 for a citable DOI, and cite it from the JOSS paper.
 

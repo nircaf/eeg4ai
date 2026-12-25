@@ -1,6 +1,6 @@
 //! Static, self-contained HTML results dashboard (no server, no external assets).
 //!
-//! Collects everything from an output directory written by `eeg4ai run`:
+//! Collects everything from an output directory written by `neeg4speed run`:
 //!   results/<project>_<stage>/summary.json + run_status.json
 //!   hep/<project>/<stage>/<pid>.parquet
 //!   logs/hep_parquet_generation.log

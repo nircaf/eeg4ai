@@ -3,13 +3,13 @@ static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
 use anyhow::Result;
 use clap::{Parser, Subcommand};
-use eeg4ai::{dashboard, discovery::VALID_SLEEP_STAGES, pipeline};
+use neeg4speed::{dashboard, discovery::VALID_SLEEP_STAGES, pipeline};
 use std::path::PathBuf;
 
-/// eeg4ai: EEG cleaning, sleep staging, HEP and features. EDF / BrainVision / text in; Parquet, CSV, figures and a dashboard out.
+/// neeg4speed: EEG cleaning, sleep staging, HEP and features. EDF / BrainVision / text in; Parquet, CSV, figures and a dashboard out.
 /// (HEP_parquet_generation.py + edf_cleaning.py + 6_hep_group_comparison.py).
 #[derive(Parser)]
-#[command(name = "eeg4ai", version)]
+#[command(name = "neeg4speed", version)]
 struct Cli {
     /// Cap the worker threads used for the parallel DSP (default: all cores). Useful on shared servers.
     #[arg(long, global = true)]
@@ -75,8 +75,8 @@ struct HepArgs {
 }
 
 impl HepArgs {
-    fn hep_opts(&self) -> Result<eeg4ai::features::hep_features::HepFeatureOptions> {
-        use eeg4ai::features::hep_features as hf;
+    fn hep_opts(&self) -> Result<neeg4speed::features::hep_features::HepFeatureOptions> {
+        use neeg4speed::features::hep_features as hf;
         Ok(hf::HepFeatureOptions {
             windows: hf::parse_windows(&self.hep_windows)?,
             baseline: match &self.hep_baseline {
@@ -99,7 +99,7 @@ enum Cmd {
         #[arg(required = true)]
         edf: Vec<PathBuf>,
         /// Output directory.
-        #[arg(short, long, default_value = "eeg4ai_output")]
+        #[arg(short, long, default_value = "neeg4speed_output")]
         out: PathBuf,
         /// Sleep stage(s) to extract: N3, R, W, light_sleep (repeat or comma-separate).
         #[arg(long, default_value = "light_sleep", value_delimiter = ',')]
@@ -140,7 +140,7 @@ enum Cmd {
     /// segments of an output directory, without re-reading, re-staging or re-cleaning EDFs (use it
     /// after changing feature options or upgrading). Updates research tables and the dashboard.
     Features {
-        #[arg(short, long, default_value = "eeg4ai_output")]
+        #[arg(short, long, default_value = "neeg4speed_output")]
         out: PathBuf,
         /// Only these projects (default: all under <out>/results).
         #[arg(long, value_delimiter = ',')]
@@ -156,7 +156,7 @@ enum Cmd {
     },
     /// Merge the research tables of every run into <out>/cohort/research_table_{long,wide}.{parquet,csv}.
     Cohort {
-        #[arg(short, long, default_value = "eeg4ai_output")]
+        #[arg(short, long, default_value = "neeg4speed_output")]
         out: PathBuf,
         #[arg(long, value_delimiter = ',')]
         project: Vec<String>,
@@ -181,7 +181,7 @@ enum Cmd {
         /// EDF files or directories (searched recursively).
         #[arg(required = true)]
         edf: Vec<PathBuf>,
-        #[arg(short, long, default_value = "eeg4ai_output")]
+        #[arg(short, long, default_value = "neeg4speed_output")]
         out: PathBuf,
         /// Project name (default: derived from the first input like the stage pipeline).
         #[arg(long)]
@@ -212,12 +212,12 @@ enum Cmd {
     },
     /// (Re)generate every SVG figure (figures/) and manifest.json of an output directory.
     Figures {
-        #[arg(short, long, default_value = "eeg4ai_output")]
+        #[arg(short, long, default_value = "neeg4speed_output")]
         out: PathBuf,
     },
     /// (Re)generate <out>/dashboard.html from existing results.
     Dashboard {
-        #[arg(short, long, default_value = "eeg4ai_output")]
+        #[arg(short, long, default_value = "neeg4speed_output")]
         out: PathBuf,
         /// Add an auto-refresh meta tag (seconds).
         #[arg(long)]
@@ -234,16 +234,16 @@ fn read_ids(p: &Option<PathBuf>) -> Result<Option<Vec<String>>> {
 
 fn main() -> Result<()> {
     let cli = Cli::parse();
-    eeg4ai::formats::set_text_defaults(cli.sfreq, &cli.unit);
-    eeg4ai::output::set_csv_mirror(cli.csv);
-    eeg4ai::channels::set_extended_channel_names(!cli.reference_channels);
-    eeg4ai::pipeline::set_exact(cli.exact);
-    // EEG4AI_STAGE_TIMES=1: print per-stage seconds as one JSON line on stderr at exit (benchmark aid)
+    neeg4speed::formats::set_text_defaults(cli.sfreq, &cli.unit);
+    neeg4speed::output::set_csv_mirror(cli.csv);
+    neeg4speed::channels::set_extended_channel_names(!cli.reference_channels);
+    neeg4speed::pipeline::set_exact(cli.exact);
+    // NEEG4SPEED_STAGE_TIMES=1: print per-stage seconds as one JSON line on stderr at exit (benchmark aid)
     struct StageDump;
     impl Drop for StageDump {
         fn drop(&mut self) {
-            if std::env::var_os("EEG4AI_STAGE_TIMES").is_some() {
-                eprintln!("{}", eeg4ai::logging::stage_times_json());
+            if std::env::var_os("NEEG4SPEED_STAGE_TIMES").is_some() {
+                eprintln!("{}", neeg4speed::logging::stage_times_json());
             }
         }
     }
@@ -271,7 +271,7 @@ fn main() -> Result<()> {
             for s in &stage {
                 anyhow::ensure!(VALID_SLEEP_STAGES.contains(&s.as_str()), "invalid stage {s:?}; choose from {VALID_SLEEP_STAGES:?}");
             }
-            eeg4ai::logging::set_quiet(hep.quiet);
+            neeg4speed::logging::set_quiet(hep.quiet);
             let patient_ids = read_ids(&patient_ids_file)?;
             let hep_opts = hep.hep_opts()?;
             std::fs::create_dir_all(&out)?;
@@ -304,11 +304,11 @@ fn main() -> Result<()> {
             if !dry_run {
                 let p = dashboard::write(&out, None)?;
                 println!("Dashboard: {}", p.display());
-                println!("Manifest: {}", eeg4ai::tools::write_manifest(&out)?.display());
+                println!("Manifest: {}", neeg4speed::tools::write_manifest(&out)?.display());
             }
         }
         Cmd::Features { out, project, stage, patient_ids_file, hep } => {
-            eeg4ai::logging::set_quiet(hep.quiet);
+            neeg4speed::logging::set_quiet(hep.quiet);
             let patient_ids = read_ids(&patient_ids_file)?;
             let hep_opts = hep.hep_opts()?;
             let mut n = 0;
@@ -354,19 +354,19 @@ fn main() -> Result<()> {
             anyhow::ensure!(n > 0, "no runs found under {}/results (with run_meta.json)", out.display());
             let p = dashboard::write(&out, None)?;
             println!("Dashboard: {}", p.display());
-            println!("Manifest: {}", eeg4ai::tools::write_manifest(&out)?.display());
+            println!("Manifest: {}", neeg4speed::tools::write_manifest(&out)?.display());
         }
         Cmd::Cohort { out, project, stage } => {
-            for p in eeg4ai::tools::cohort(&out, &project, &stage)? {
+            for p in neeg4speed::tools::cohort(&out, &project, &stage)? {
                 println!("wrote {}", p.display());
             }
-            eeg4ai::tools::write_manifest(&out)?;
+            neeg4speed::tools::write_manifest(&out)?;
         }
-        Cmd::Inspect { edf, line_freq, json } => eeg4ai::tools::inspect(&edf, line_freq, json)?,
+        Cmd::Inspect { edf, line_freq, json } => neeg4speed::tools::inspect(&edf, line_freq, json)?,
         Cmd::Recordings { edf, out, project, window_size_sec, min_duration_sec, no_cleaned, no_windows, jobs, quiet } => {
-            eeg4ai::logging::set_quiet(quiet);
+            neeg4speed::logging::set_quiet(quiet);
             std::fs::create_dir_all(&out)?;
-            eeg4ai::recordings::run(&eeg4ai::recordings::RecordingsConfig {
+            neeg4speed::recordings::run(&neeg4speed::recordings::RecordingsConfig {
                 inputs: edf,
                 out: out.clone(),
                 project,
@@ -377,25 +377,25 @@ fn main() -> Result<()> {
                 jobs: jobs.max(1),
                 quiet,
             })?;
-            println!("Manifest: {}", eeg4ai::tools::write_manifest(&out)?.display());
+            println!("Manifest: {}", neeg4speed::tools::write_manifest(&out)?.display());
         }
         Cmd::Convert { input, output } => {
-            let raw = eeg4ai::formats::read_raw(&input)?;
+            let raw = neeg4speed::formats::read_raw(&input)?;
             if let Some(d) = output.parent().filter(|d| !d.as_os_str().is_empty()) {
                 std::fs::create_dir_all(d)?;
             }
             match output.extension().map(|e| e.to_string_lossy().to_lowercase()).as_deref() {
-                Some("csv") => eeg4ai::formats::write_text(&raw, &output)?,
-                Some("vhdr") => eeg4ai::formats::write_brainvision(&raw, &output)?,
-                Some("parquet") => eeg4ai::output::write_segment(&output, &raw, &[])?,
+                Some("csv") => neeg4speed::formats::write_text(&raw, &output)?,
+                Some("vhdr") => neeg4speed::formats::write_brainvision(&raw, &output)?,
+                Some("parquet") => neeg4speed::output::write_segment(&output, &raw, &[])?,
                 _ => anyhow::bail!("output must end in .csv, .vhdr or .parquet"),
             }
             println!("{}: {} channels x {} samples @ {} Hz -> {}", input.display(), raw.ch_names.len(), raw.n_times(), raw.sfreq, output.display());
         }
         Cmd::Figures { out } => {
-            let n = eeg4ai::tools::regenerate_figures(&out)?;
+            let n = neeg4speed::tools::regenerate_figures(&out)?;
             println!("wrote {n} figure(s) under {}", out.join("figures").display());
-            println!("manifest: {}", eeg4ai::tools::write_manifest(&out)?.display());
+            println!("manifest: {}", neeg4speed::tools::write_manifest(&out)?.display());
         }
         Cmd::Dashboard { out, refresh } => {
             let p = dashboard::write(&out, refresh)?;

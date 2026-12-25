@@ -1,4 +1,4 @@
-//! Validate the Rust ICA HEP path (`eeg4ai::ica`) against `validation/ica_reference.py` dumps.
+//! Validate the Rust ICA HEP path (`neeg4speed::ica`) against `validation/ica_reference.py` dumps.
 //!
 //! Usage: ica_check <segment.parquet> <ref_dir> [--pid PID]
 //!
@@ -12,10 +12,10 @@
 //! Prints one JSON object; exits non-zero on a discrete mismatch (excluded set, ECG indices,
 //! labels, R-peaks, flipped channels).
 
-use eeg4ai::ica::{self, picard::picard, rng::GaussRng, IcaFit};
-use eeg4ai::npy;
-use eeg4ai::output::read_segment;
-use eeg4ai::raw::{ChType, Raw};
+use neeg4speed::ica::{self, picard::picard, rng::GaussRng, IcaFit};
+use neeg4speed::npy;
+use neeg4speed::output::read_segment;
+use neeg4speed::raw::{ChType, Raw};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 use std::time::Instant;

@@ -1,6 +1,8 @@
 <div align="center">
 
-# eeg4ai
+# nEEG4speed
+
+<b>n</b>ative <b>EEG</b> <b>4</b> (for) <b>speed</b>
 
 **EEG analysis for researchers and AI agents, as one fast binary.**
 Raw recordings in (EDF, BrainVision or text). Cleaned EEG, research-ready feature tables, figures
@@ -18,14 +20,14 @@ NeuroKit2), **8× faster, with 3.4× less CPU time and half the memory.**
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/headline-dark.png">
-  <img src="docs/img/headline-light.png" width="100%" alt="Three big bar charts, Python against eeg4ai over five benchmark workloads. Total time: 314 s against 39 s, 8.1 times faster. CPU time: 414 s against 121 s, 3.4 times less compute. Peak memory: 4.1 GiB against 2.0 GiB, 2 times less memory. Caption: 26 million output values compared, worst difference 1e-5 relative, every discrete decision identical.">
+  <img src="docs/img/headline-light.png" width="100%" alt="Three big bar charts, Python against nEEG4speed over five benchmark workloads. Total time: 314 s against 39 s, 8.1 times faster. CPU time: 414 s against 121 s, 3.4 times less compute. Peak memory: 4.1 GiB against 2.0 GiB, 2 times less memory. Caption: 26 million output values compared, worst difference 1e-5 relative, every discrete decision identical.">
 </picture>
 
-<sub>Head-to-head on the same machine and recordings, both sides doing the same work ([method](bench/), [white paper](docs/whitepaper/eeg4ai-whitepaper.pdf)).</sub>
+<sub>Head-to-head on the same machine and recordings, both sides doing the same work ([method](bench/), [white paper](docs/whitepaper/neeg4speed-whitepaper.pdf)).</sub>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/accuracy-dark.png">
-  <img src="docs/img/accuracy-light.png" width="100%" alt="Top: three scatter plots of eeg4ai against Python values for cleaned EEG samples, HEP waveforms and recording features; every point lies on the identity line. Bottom: worst relative difference per output. Default mode: cleaned EEG at most 1e-5, HEP 2e-7, ECG-locked average 5e-15, recording features identical. With --exact: cleaned EEG identical, HEP and ECG-locked averages at most 5e-15, floating-point round-off.">
+  <img src="docs/img/accuracy-light.png" width="100%" alt="Top: three scatter plots of nEEG4speed against Python values for cleaned EEG samples, HEP waveforms and recording features; every point lies on the identity line. Bottom: worst relative difference per output. Default mode: cleaned EEG at most 1e-5, HEP 2e-7, ECG-locked average 5e-15, recording features identical. With --exact: cleaned EEG identical, HEP and ECG-locked averages at most 5e-15, floating-point round-off.">
 </picture>
 
 <sub>Accuracy: 26 million output values compared one by one with the Python pipeline. Every discrete decision (sleep stages, segment, bad channels, rejected epochs, R-peaks) is identical. `--exact` is bit-identical on the cleaned EEG.</sub>
@@ -35,15 +37,20 @@ NeuroKit2), **8× faster, with 3.4× less CPU time and half the memory.**
   <img src="docs/img/cfar_morph-light.gif" width="820" alt="Animated HEP butterfly plot morphing from the uncleaned heartbeat-evoked potential, which has a large cardiac spike at the R-peak, to the CFAR-cleaned HEP, as CFA r² drops from 0.62 to 0.07">
 </picture>
 
-<sub>A heartbeat-evoked potential before and after eeg4ai removes the patient's own cardiac-field artifact. Synthetic test recording.</sub>
+<sub>A heartbeat-evoked potential before and after nEEG4speed removes the patient's own cardiac-field artifact. Synthetic test recording.</sub>
 
 </div>
 
 ---
 
-**[White paper](docs/whitepaper/eeg4ai-whitepaper.pdf)** · **[Why](#why-eeg4ai)** · **[Benchmarks](#benchmarks-time-compute-accuracy)** · **[Install](#install)** · **[Quick start](#quick-start)** · **[Inputs](#inputs)** · **[What you get](#what-you-get)** · **[Pipeline](#the-pipeline)** · **[CFAR](#patient-specific-cfar)** · **[Validation](#validated-against-python)** · **[Agents](#for-ai-agents)** · **[Commands](#commands)** · **[License](#license)**
+**[White paper](docs/whitepaper/neeg4speed-whitepaper.pdf)** · **[Why](#why-nEEG4speed)** · **[Benchmarks](#benchmarks-time-compute-accuracy)** · **[Install](#install)** · **[Quick start](#quick-start)** · **[Inputs](#inputs)** · **[What you get](#what-you-get)** · **[Pipeline](#the-pipeline)** · **[CFAR](#patient-specific-cfar)** · **[Validation](#validated-against-python)** · **[Agents](#for-ai-agents)** · **[Commands](#commands)** · **[License](#license)**
 
-## Why eeg4ai
+## Why nEEG4speed
+
+**The name.** nEEG4speed means **n**ative **EEG** **for** (**4**) **speed**. "Native" works on two levels. The
+code is native, compiled Rust rather than interpreted Python. The numbers are native too: the algorithms are
+numerically native ports of the reference Python implementations, so the results are the same.
+
 
 - **One binary, no environment.** There is no Python, conda, MNE version pinning or model download. The sleep-staging and ICLabel models are compiled in.
 - **The same numbers as the Python tools you trust.** Cleaning, staging and feature code are numerical ports of MNE, YASA, PyPREP, AutoReject, NeuroKit2, NetworkX and SciPy's pocketfft. Every discrete decision matches Python. Continuous outputs agree to at most 1e-5 relative by default, and with `--exact` the cleaned signals are bit-identical and the waveforms agree to about 1e-15 ([VALIDATION.md](VALIDATION.md)).
@@ -60,11 +67,11 @@ the **same work**. Each figure is the median of 3 runs. [bench/](bench/) has the
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/speed-dark.png">
-  <img src="docs/img/speed-light.png" width="100%" alt="Three bar charts comparing the Python reference with eeg4ai per workload. Wall time: eeg4ai is 4.8 to 31 times faster. CPU time: 2.2 to 11 times less. Peak memory: 1.7 to 2.4 times less.">
+  <img src="docs/img/speed-light.png" width="100%" alt="Three bar charts comparing the Python reference with nEEG4speed per workload. Wall time: nEEG4speed is 4.8 to 31 times faster. CPU time: 2.2 to 11 times less. Peak memory: 1.7 to 2.4 times less.">
 </picture>
 
 <!-- bench:start -->
-| workload (synthetic PSG) | Python | eeg4ai | faster | CPU time | peak memory (GiB) | worst difference | `--exact` (difference) |
+| workload (synthetic PSG) | Python | nEEG4speed | faster | CPU time | peak memory (GiB) | worst difference | `--exact` (difference) |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | SYN · light sleep (1 rec · 2.0 h) | 35.5 s | 5.5 s | **6.5×** | 44 → 16 s | 2.2 → 1.0 | 9e-06 | 6.3 s (4e-15) |
 | SYN · wake (1 rec · 2.0 h) | 39.9 s | 6.3 s | **6.3×** | 49 → 19 s | 2.2 → 1.0 | 8e-06 | 7.4 s (4e-15) |
@@ -73,10 +80,10 @@ the **same work**. Each figure is the median of 3 runs. [bench/](bench/) has the
 | FEAT · recording features (1 rec · 0.4 h) | 100.6 s | 3.2 s | **31.4×** | 105 → 9 s | 1.2 → 0.7 | 0 | same |
 | **total** | **314 s** | **39 s** | **8.1×** | **414 → 121 s (3.4×)** | | | |
 
-- **Leaving out Python's start-up** (interpreter and imports), eeg4ai is still **6.8× faster**.
-- **On a single thread** eeg4ai is still 3.4× faster and uses 4.5× less CPU time, at 0.7–1.2 GiB peak memory.
-- **With everything switched on,** eeg4ai is still 4.4–5.4× faster than Python doing only staging, cleaning and HEP. Everything means patient-specific CFAR, about 500 research features, HRV, brain–heart coupling, figures, the dashboard and CSV.
-- **At study scale:** extrapolating the measured per-hour rates linearly, sleep-stage processing of 1,000 overnight (8 h) recordings on one 4-core machine takes about 47 hours in Python and about 8 hours in eeg4ai.
+- **Leaving out Python's start-up** (interpreter and imports), nEEG4speed is still **6.8× faster**.
+- **On a single thread** nEEG4speed is still 3.4× faster and uses 4.5× less CPU time, at 0.7–1.2 GiB peak memory.
+- **With everything switched on,** nEEG4speed is still 4.4–5.4× faster than Python doing only staging, cleaning and HEP. Everything means patient-specific CFAR, about 500 research features, HRV, brain–heart coupling, figures, the dashboard and CSV.
+- **At study scale:** extrapolating the measured per-hour rates linearly, sleep-stage processing of 1,000 overnight (8 h) recordings on one 4-core machine takes about 47 hours in Python and about 8 hours in nEEG4speed.
 <!-- bench:end -->
 
 ### Scaling: recording length, stages, threads and channels
@@ -87,22 +94,22 @@ the numbers are in [bench/scaling.md](bench/scaling.md) and the harness is [benc
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/scaling-dark.png">
-  <img src="docs/img/scaling-light.png" width="100%" alt="Left: wall time against recording length from 1 to 6 hours. Python rises from 48 to 101 s, eeg4ai from 6.5 to 15 s, eeg4ai --exact from 8 to 24 s, eeg4ai on one thread from 16 to 32 s. Middle: peak memory, Python 1.9 to 9.5 GiB, eeg4ai 0.7 to 4.0 GiB. Right: speed-up over Python, 6.2 to 7.3 times for eeg4ai and 4.2 to 6.0 times with --exact.">
+  <img src="docs/img/scaling-light.png" width="100%" alt="Left: wall time against recording length from 1 to 6 hours. Python rises from 48 to 101 s, nEEG4speed from 6.5 to 15 s, nEEG4speed --exact from 8 to 24 s, nEEG4speed on one thread from 16 to 32 s. Middle: peak memory, Python 1.9 to 9.5 GiB, nEEG4speed 0.7 to 4.0 GiB. Right: speed-up over Python, 6.2 to 7.3 times for nEEG4speed and 4.2 to 6.0 times with --exact.">
 </picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/stages-dark.png">
-  <img src="docs/img/stages-light.png" width="100%" alt="Per-stage time on a 6 hour recording. Read, filter and resample: Python 40.7 s, eeg4ai 6.2 s, 6.6 times faster. Sleep staging: 18.1 s against 2.9 s, 6.1 times. Cleaning with PyPREP and AutoReject: 29.3 s against 5.0 s, 5.9 times. HEP: 0.7 s against 0.15 s, 4.8 times. Start-up and I/O: 11.8 s against 0.6 s.">
+  <img src="docs/img/stages-light.png" width="100%" alt="Per-stage time on a 6 hour recording. Read, filter and resample: Python 40.7 s, nEEG4speed 6.2 s, 6.6 times faster. Sleep staging: 18.1 s against 2.9 s, 6.1 times. Cleaning with PyPREP and AutoReject: 29.3 s against 5.0 s, 5.9 times. HEP: 0.7 s against 0.15 s, 4.8 times. Start-up and I/O: 11.8 s against 0.6 s.">
 </picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/threads-dark.png">
-  <img src="docs/img/threads-light.png" width="100%" alt="Left: eeg4ai speed-up over one thread on a 4 hour recording, 2.2 times on 4 threads (2.4 times with --exact), against the ideal line. Right: wall time against EEG channel count on a 2 hour recording, Python 31 to 56 s, eeg4ai 4.0 to 8.8 s.">
+  <img src="docs/img/threads-light.png" width="100%" alt="Left: nEEG4speed speed-up over one thread on a 4 hour recording, 2.2 times on 4 threads (2.4 times with --exact), against the ideal line. Right: wall time against EEG channel count on a 2 hour recording, Python 31 to 56 s, nEEG4speed 4.0 to 8.8 s.">
 </picture>
 
-- **Throughput:** on a 6-hour recording eeg4ai processes 24 hours of EEG per minute, against Python's 3.6.
+- **Throughput:** on a 6-hour recording nEEG4speed processes 24 hours of EEG per minute, against Python's 3.6.
 - **Every stage is faster**, by 4.8–6.6×. Cleaning and HEP, which are exact ports, gain 5.9× and 4.8× from compiled, parallel code alone.
-- **Not just threads:** on a single thread eeg4ai is still 3.1× faster than Python on the 6-hour recording.
+- **Not just threads:** on a single thread nEEG4speed is still 3.1× faster than Python on the 6-hour recording.
 - **Memory grows half as fast:** 0.7 GiB per recorded hour, against Python's 1.5 GiB.
 
 ### Accuracy
@@ -122,33 +129,33 @@ below the noise floor of any EEG recording, and only at a few edge samples of th
 the agreement is 5e-15 (14 digits), about 20 million times smaller than float32 precision.
 
 The full write-up of the method, the benchmark and why we see this as the new baseline for agent-driven EEG analysis
-is the [white paper](docs/whitepaper/eeg4ai-whitepaper.pdf) ([HTML](docs/whitepaper/eeg4ai-whitepaper.html),
-[Markdown](docs/whitepaper/eeg4ai-whitepaper.md)).
+is the [white paper](docs/whitepaper/neeg4speed-whitepaper.pdf) ([HTML](docs/whitepaper/neeg4speed-whitepaper.html),
+[Markdown](docs/whitepaper/neeg4speed-whitepaper.md)).
 
 ## Install
 
 ```bash
-cargo install --git https://github.com/nircaf/eeg4ai          # needs a Rust toolchain: https://rustup.rs
-eeg4ai --help
+cargo install --git https://github.com/nircaf/nEEG4speed          # needs a Rust toolchain: https://rustup.rs
+neeg4speed --help
 ```
 
-Or build from source with `git clone https://github.com/nircaf/eeg4ai && cd eeg4ai && cargo build --release`.
-This gives `target/release/eeg4ai`.
+Or build from source with `git clone https://github.com/nircaf/nEEG4speed && cd neeg4speed && cargo build --release`.
+This gives `target/release/neeg4speed`.
 
 ## Quick start
 
 ```bash
 # 1. what is in my data? (duration, sampling rate, EEG / ECG / EOG / EMG channels, warnings)
-eeg4ai inspect data/
+neeg4speed inspect data/
 
 # 2a. clean every recording and extract features (any state: rest, task, sleep)
-eeg4ai recordings data/ -o results --csv
+neeg4speed recordings data/ -o results --csv
 
 # 2b. sleep-stage analysis: staging, longest N3/REM/wake/light-sleep streak, cleaning, HEP, HRV, brain-heart coupling
-eeg4ai run data/ -o results --stage N3,R,W,light_sleep --csv --jobs 2
+neeg4speed run data/ -o results --stage N3,R,W,light_sleep --csv --jobs 2
 
 # 3. one table for the whole study
-eeg4ai cohort -o results
+neeg4speed cohort -o results
 ```
 
 Then open `results/dashboard.html`, browse `results/figures/`, or load the tables:
@@ -166,7 +173,7 @@ df = pd.read_parquet("results/cohort/research_table_wide.parquet")   # one row p
 | BrainVision | `.vhdr` + `.eeg` + `.vmrk` | INT_16 / INT_32 / IEEE_FLOAT_32, multiplexed or vectorized; markers become annotations. Passing the `.eeg` works too |
 | Text | `.csv` `.tsv` `.txt` | header row = channel names; optional `time` column; optional `# sfreq = 256` / `# unit = uV` lines; delimiter auto-detected. `--sfreq` and `--unit` set defaults |
 
-Folders are searched recursively, and formats can be mixed. `eeg4ai convert in.edf out.csv` (or `.vhdr`, `.parquet`) converts
+Folders are searched recursively, and formats can be mixed. `neeg4speed convert in.edf out.csv` (or `.vhdr`, `.parquet`) converts
 between formats. Feeding the same recording as EDF or CSV gives the same results to 3e-15. The float32 BrainVision copy agrees to 3e-10.
 
 ## What you get
@@ -181,7 +188,7 @@ between formats. Feeding the same recording as EDF or CSV gives the same results
 <td><img src="docs/img/example_psd.svg" alt="Per-recording power spectrum, channels and channel mean"></td>
 </tr>
 </table>
-<sub>SVG figures exactly as eeg4ai writes them (<code>figures/</code>), for synthetic test recordings. They follow the viewer's light or dark theme.</sub>
+<sub>SVG figures exactly as nEEG4speed writes them (<code>figures/</code>), for synthetic test recordings. They follow the viewer's light or dark theme.</sub>
 
 ```
 results/
@@ -242,7 +249,7 @@ flowchart LR
 
 ## Patient-specific CFAR
 
-The heart's electric field reaches the scalp differently in every person. eeg4ai estimates it from
+The heart's electric field reaches the scalp differently in every person. nEEG4speed estimates it from
 **each subject's own ECG-locked average** and projects it out of the EEG before averaging the HEP:
 
 1. epoch the cleaned EEG around the subject's R-peaks (−0.3…0.4 s) and average;
@@ -277,17 +284,17 @@ The step is on by default. The uncleaned HEP is always kept (`hepraw_*`, `kind =
 | recording-level feature rows | identical columns, dtypes and values |
 
 The per-stage checks (filters, FFT, YASA features, PyPREP detectors, AutoReject thresholds, ICA, HRV, network metrics) are listed in [VALIDATION.md](VALIDATION.md).
-Use `--reference-channels` for exact parity on recordings with 10-10 labels (T7, FC1, …). By default eeg4ai also
+Use `--reference-channels` for exact parity on recordings with 10-10 labels (T7, FC1, …). By default nEEG4speed also
 uses those labels, which the reference pipeline ignores. The comparison harness is in `validation/`, and the method and results are in [VALIDATION.md](VALIDATION.md).
 
 ## For AI agents
 
-eeg4ai is designed to be called by an agent with no prior knowledge of the output layout:
+nEEG4speed is designed to be called by an agent with no prior knowledge of the output layout:
 
-1. `eeg4ai inspect DIR --json` tells it what the data is.
+1. `neeg4speed inspect DIR --json` tells it what the data is.
 2. It runs `recordings` or `run` with `--csv`.
 3. It reads `OUT/manifest.json`, whose `start_here` lists the research tables and dashboard, and each file's `kind`, `rows`, `columns` and `description`.
-4. Units are in each Parquet file's `eeg4ai.units` metadata.
+4. Units are in each Parquet file's `neeg4speed.units` metadata.
 
 [AGENTS.md](AGENTS.md) has the task → command table and the reporting rules (for example, check `status` before using a subject's features). [llms.txt](llms.txt) is the short index.
 
@@ -314,14 +321,14 @@ The README figures come from a real run via `docs/make_figures.py`.
 
 ## Citing
 
-If you use eeg4ai in your research, please cite it. [CITATION.cff](CITATION.cff) has the details (GitHub's "Cite this
+If you use nEEG4speed in your research, please cite it. [CITATION.cff](CITATION.cff) has the details (GitHub's "Cite this
 repository" button reads it). The software paper is in [paper/](paper/), and the
-[white paper](docs/whitepaper/eeg4ai-whitepaper.pdf) has the full method and benchmark.
+[white paper](docs/whitepaper/neeg4speed-whitepaper.pdf) has the full method and benchmark.
 
 ## License
 
-Dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option. eeg4ai ports algorithms from, and
+Dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option. nEEG4speed ports algorithms from, and
 bundles model weights exported from, permissively licensed projects (MNE-Python, YASA, PyPREP, autoreject,
 mne-icalabel, NeuroKit2 and others). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-<sub>All figures come from real eeg4ai output on synthetic recordings (`validation/make_synthetic_edf.py`). This repository contains no human data.</sub>
+<sub>All figures come from real nEEG4speed output on synthetic recordings (`validation/make_synthetic_edf.py`). This repository contains no human data.</sub>

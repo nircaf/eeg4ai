@@ -1,9 +1,9 @@
-"""Render the README figures (light + dark variants) from a eeg4ai output directory.
+"""Render the README figures (light + dark variants) from a neeg4speed output directory.
 
 usage:
     python docs/make_figures.py OUT_DIR PY_DUMP_DIR [--project MULTI --stage light_sleep --pid MULTI-001]
 
-OUT_DIR      a `eeg4ai run` output (CFAR on, features on)
+OUT_DIR      a `neeg4speed run` output (CFAR on, features on)
 PY_DUMP_DIR  the Python reference dump of the same run (validation/run_python_reference.py),
              used only for the Rust-vs-Python figure
 
@@ -102,7 +102,7 @@ def fig_cfar_morph(out, project, stage, pid, mode):
     raw = raw[keep]; cln = np.array([cln[chans2.index(chans[i])] for i in keep])
     ms = t * 1000
     rep = pq.read_metadata(out / f"features/cfar/{project}/{stage}/{pid}_cfar.parquet").metadata
-    r2r, r2c = float(rep[b"eeg4ai.cfar_r2_raw"]), float(rep[b"eeg4ai.cfar_r2_clean"])
+    r2r, r2c = float(rep[b"neeg4speed.cfar_r2_raw"]), float(rep[b"neeg4speed.cfar_r2_clean"])
 
     fig = plt.figure(figsize=(9, 4.6), dpi=DPI)
     gs = fig.add_gridspec(2, 1, height_ratios=[1, 3.2], hspace=0.08)
@@ -147,7 +147,7 @@ def fig_running_average(out, project, stage, pid, mode, ch="Cz"):
     """Animation: scrolling ECG/EEG with R-peaks, and the HEP emerging as beats are averaged."""
     t_ = THEMES[mode]; style(t_)
     seg = next((out / f"segments/{project}/{stage}").glob(f"{pid}_{stage}_*.parquet"))
-    sf = float(pq.read_metadata(seg).metadata[b"eeg4ai.sfreq"])
+    sf = float(pq.read_metadata(seg).metadata[b"neeg4speed.sfreq"])
     df = pq.read_table(seg, columns=[ch, "ECG"]).to_pandas()
     eeg, ecg = df[ch].to_numpy() * 1e6, df["ECG"].to_numpy()
     hep = pd.read_parquet(out / f"hep/{project}/{stage}/{pid}.parquet")

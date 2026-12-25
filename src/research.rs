@@ -1,6 +1,6 @@
 //! Per-patient research feature outputs of the stage pipeline and the cohort research table.
 //!
-//! Layout (all Parquet, self-describing via `eeg4ai.units` / `eeg4ai.description` metadata):
+//! Layout (all Parquet, self-describing via `neeg4speed.units` / `neeg4speed.description` metadata):
 //!
 //! ```text
 //! features/hypnogram/<project>/<stage>/<pid>_hypnogram.parquet     per-epoch YASA hypnogram + probabilities
@@ -205,8 +205,8 @@ pub fn write_cfar_features(fd: &FeatureDirs, pid: &str, rep: &crate::hep::cfar::
         ("cfar_cardiac_fraction_clean".into(), rep.cardiac_fraction_clean),
         ("cfar_variance_removed".into(), rep.variance_removed),
     ];
-    let mut meta: Vec<(String, String)> = sc.iter().map(|(k, v)| (format!("eeg4ai.{k}"), format!("{v:?}"))).collect();
-    meta.push(("eeg4ai.cfar_skipped".into(), rep.skipped.clone().unwrap_or_default()));
+    let mut meta: Vec<(String, String)> = sc.iter().map(|(k, v)| (format!("neeg4speed.{k}"), format!("{v:?}"))).collect();
+    meta.push(("neeg4speed.cfar_skipped".into(), rep.skipped.clone().unwrap_or_default()));
     t.write(&fd.dir("cfar")?.join(format!("{pid}_cfar.parquet")), &meta)?;
     Ok(sc)
 }
@@ -345,11 +345,11 @@ pub fn write_ica_features(fd: &FeatureDirs, pid: &str, rep: &crate::ica::IcaRepo
     }
     t.push("excluded", "", Col::Bool((0..n).map(|i| rep.excluded.contains(&i)).collect()));
     let meta = vec![
-        ("eeg4ai.ica_method".to_string(), rep.method.clone()),
-        ("eeg4ai.ica_applied".to_string(), rep.applied.to_string()),
-        ("eeg4ai.ica_skipped".to_string(), rep.skipped.clone().unwrap_or_default()),
-        ("eeg4ai.ica_error".to_string(), rep.error.clone().unwrap_or_default()),
-        ("eeg4ai.ica_messages".to_string(), rep.messages.join("\n")),
+        ("neeg4speed.ica_method".to_string(), rep.method.clone()),
+        ("neeg4speed.ica_applied".to_string(), rep.applied.to_string()),
+        ("neeg4speed.ica_skipped".to_string(), rep.skipped.clone().unwrap_or_default()),
+        ("neeg4speed.ica_error".to_string(), rep.error.clone().unwrap_or_default()),
+        ("neeg4speed.ica_messages".to_string(), rep.messages.join("\n")),
     ];
     t.write(&fd.dir("ica")?.join(format!("{pid}_ica_components.parquet")), &meta)?;
     Ok(vec![

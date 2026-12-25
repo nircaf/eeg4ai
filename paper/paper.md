@@ -1,5 +1,5 @@
 ---
-title: 'eeg4ai: Python-exact EEG cleaning, sleep staging and heartbeat-evoked potentials as one fast Rust binary for researchers and AI agents'
+title: 'nEEG4speed (native EEG for speed): Python-exact EEG cleaning, sleep staging and heartbeat-evoked potentials as one fast Rust binary for researchers and AI agents'
 tags:
   - Rust
   - EEG
@@ -28,7 +28,7 @@ bibliography: paper.bib
 
 # Summary
 
-`eeg4ai` is a command-line tool and Rust library for EEG analysis. It reads recordings in three formats: EDF/BDF
+`nEEG4speed` (**n**ative **EEG** **for** **speed**; command `neeg4speed`) is a command-line tool and Rust library for EEG analysis. It reads recordings in three formats: EDF/BDF
 [@kemp1992], BrainVision, or delimited text. It then runs a complete research pipeline:
 - line-noise removal and band-pass filtering;
 - automatic sleep staging;
@@ -61,9 +61,9 @@ cohort scale is slow and memory-hungry, and it depends on a carefully pinned sci
 a particular obstacle for AI agents and LLM-based tools. These increasingly run analyses unattended and need a
 single, deterministic, self-describing tool, not an environment to assemble.
 
-`eeg4ai` provides one static binary with the sleep-staging and ICLabel models compiled in. Its outputs are designed
+`neeg4speed` provides one static binary with the sleep-staging and ICLabel models compiled in. Its outputs are designed
 to be read by both researchers and language models: column units and descriptions, per-subject status and reasons,
-and an `AGENTS.md` guide. Because it reproduces the reference results, an analysis run through `eeg4ai` can be
+and an `AGENTS.md` guide. Because it reproduces the reference results, an analysis run through `neeg4speed` can be
 reported, and checked, as the established MNE/YASA/PyPREP/AutoReject analysis.
 
 # State of the field
@@ -74,23 +74,23 @@ scripted use. Specialised packages cover sleep staging [@vallat2021], preprocess
 artifact rejection [@jas2017] and physiology [@makowski2021].
 
 Across the Python ecosystem, rewriting a performance-critical core in Rust has become a common way to deliver large
-speed-ups behind a familiar interface. Examples include Polars [@polars], Ruff [@ruff] and uv [@uv]. `eeg4ai`
+speed-ups behind a familiar interface. Examples include Polars [@polars], Ruff [@ruff] and uv [@uv]. `neeg4speed`
 applies this approach to EEG, but with an equivalence requirement that is uncommon in such rewrites. Every stage is
 validated value by value against the Python implementation it replaces, and the validation harness is part of the
 repository.
 
 # Performance and validation
 
-The repository's benchmark (`bench/`) runs the Python reference pipeline and `eeg4ai` on the same synthetic
+The repository's benchmark (`bench/`) runs the Python reference pipeline and `neeg4speed` on the same synthetic
 polysomnograms and the same machine (4 cores), each doing the same work.
 
-- **End to end.** Over five workloads, `eeg4ai` was 8.1× faster, used 3.4× less CPU time and 2.0× less peak memory.
+- **End to end.** Over five workloads, `neeg4speed` was 8.1× faster, used 3.4× less CPU time and 2.0× less peak memory.
 - **Feature extraction.** Whole-recording feature extraction was 31× faster.
 - **Scaling.** From 1 to 6 hours of recording, the speed-up stayed at 6.2–7.3×. At 6 hours, peak memory was 4.0 GiB
   against 9.5 GiB.
 - **Per stage.** Each stage was 4.8–6.6× faster: filtering and resampling, sleep staging, PyPREP + AutoReject
   cleaning, and HEP.
-- **Single thread.** On one thread, `eeg4ai` was still 3.1× faster than Python.
+- **Single thread.** On one thread, `neeg4speed` was still 3.1× faster than Python.
 - **Accuracy.** 26 million output values were compared with the Python pipeline. Every discrete decision was
   identical: sleep stages, the selected segment, bad channels, rejected epochs and R-peaks. Continuous outputs agreed
   to within 1.1e-5 relative by default and to floating-point round-off (5e-15) with `--exact`.
@@ -108,7 +108,7 @@ the results and take responsibility for the software and this paper.
 
 # Acknowledgements
 
-We thank the developers of MNE-Python, YASA, PyPREP, AutoReject and NeuroKit2, whose implementations `eeg4ai`
+We thank the developers of MNE-Python, YASA, PyPREP, AutoReject and NeuroKit2, whose implementations `neeg4speed`
 reproduces.
 
 # References

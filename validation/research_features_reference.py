@@ -24,8 +24,8 @@ import argparse, ast, json, os, sys, warnings
 import numpy as np
 
 warnings.filterwarnings('ignore')
-# the Python reference code base (HEP_parquet_generation.py, edf_cleaning.py, ...): $EEG4AI_PY_REFERENCE
-REPO = os.path.abspath(os.environ.get('EEG4AI_PY_REFERENCE') or os.path.join(os.path.dirname(__file__), '..', '..'))
+# the Python reference code base (HEP_parquet_generation.py, edf_cleaning.py, ...): $NEEG4SPEED_PY_REFERENCE
+REPO = os.path.abspath(os.environ.get('NEEG4SPEED_PY_REFERENCE') or os.path.join(os.path.dirname(__file__), '..', '..'))
 
 
 def jsonable(o):
@@ -111,9 +111,9 @@ def cmd_bandpower(a):
     import yasa, antropy, scipy.signal
     tbl = pq.read_table(a.segment)
     meta = tbl.schema.metadata
-    sf = float(meta[b'eeg4ai.sfreq'])
-    types = json.loads(meta[b'eeg4ai.ch_types'])
-    names = json.loads(meta[b'eeg4ai.ch_names'])
+    sf = float(meta[b'neeg4speed.sfreq'])
+    types = json.loads(meta[b'neeg4speed.ch_types'])
+    names = json.loads(meta[b'neeg4speed.ch_names'])
     eeg = [n for n, t in zip(names, types) if t == 'eeg']
     data = np.vstack([tbl.column(n).to_numpy() for n in eeg]) * 1e6
     spe = int(round(30 * sf))

@@ -1,6 +1,6 @@
 cff-version: 1.2.0
-message: "If you use eeg4ai, please cite it as below."
-title: "eeg4ai: Python-exact EEG cleaning, sleep staging and heartbeat-evoked potentials as one fast Rust binary"
+message: "If you use nEEG4speed, please cite it as below."
+title: "nEEG4speed (native EEG for speed): Python-exact EEG cleaning, sleep staging and heartbeat-evoked potentials as one fast Rust binary"
 type: software
 authors:
   - family-names: Cafri
@@ -12,7 +12,7 @@ authors:
   - family-names: Blinder
     given-names: Pablo
     affiliation: "Tel Aviv University"
-repository-code: "https://github.com/nircaf/eeg4ai"
+repository-code: "https://github.com/nircaf/nEEG4speed"
 license: "MIT OR Apache-2.0"
 version: "0.1.0"
 date-released: "2026-12-25"

@@ -1,4 +1,4 @@
-//! eeg4ai: fast, Python-exact EEG cleaning, sleep staging, heartbeat-evoked potentials and feature extraction.
+//! nEEG4speed (native EEG for speed): fast, Python-exact EEG cleaning, sleep staging, heartbeat-evoked potentials and feature extraction.
 pub mod channels;
 pub mod clean;
 pub mod dashboard;

@@ -95,7 +95,7 @@ pub fn mem_status() -> String {
 
 static STAGE_TIMES: std::sync::Mutex<Vec<(String, f64)>> = std::sync::Mutex::new(Vec::new());
 
-/// Add `secs` to the named pipeline stage (summed over recordings; benchmark aid, see EEG4AI_STAGE_TIMES).
+/// Add `secs` to the named pipeline stage (summed over recordings; benchmark aid, see NEEG4SPEED_STAGE_TIMES).
 pub fn stage_time(name: &str, secs: f64) {
     let mut v = STAGE_TIMES.lock().unwrap();
     match v.iter_mut().find(|(n, _)| n == name) {

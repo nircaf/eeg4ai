@@ -14,7 +14,7 @@
 //! * RANSAC subsets: Python draws them from numpy's unseeded global RNG (`ransac.rs`); Rust uses
 //!   `CleanOptions::ransac_seed`, matching Python whenever its RNG is seeded the same way.
 //! * AutoReject `bayes_opt` proposals: the GP is numerically singular (cond ~1e11), so proposals
-//!   depend on LAPACK rounding. With `EEG4AI_SCIPY_OPENBLAS` / `EEG4AI_NUMPY_OPENBLAS` set
+//!   depend on LAPACK rounding. With `NEEG4SPEED_SCIPY_OPENBLAS` / `NEEG4SPEED_NUMPY_OPENBLAS` set
 //!   (`blas.rs`) the same OpenBLAS routines are used and traces match except where ~1e-15 input
 //!   differences flip a near-tie; the chosen thresholds agree to ~1e-12 either way.
 
@@ -319,7 +319,7 @@ pub fn clean_mne_raw_with(mut raw: Raw, filename: &str, opts: &CleanOptions, rep
         crate::say!("[clean_mne_raw] Re-added non-EEG channels. Final channels: {:?}", out.ch_names);
     }
     rep.timings.push(("total".into(), t0.elapsed().as_secs_f64()));
-    if std::env::var_os("EEG4AI_PROFILE").is_some() {
+    if std::env::var_os("NEEG4SPEED_PROFILE").is_some() {
         for (k, v) in &rep.timings {
             eprintln!("[profile]   clean/{k}: {v:.2}s");
         }

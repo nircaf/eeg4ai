@@ -53,9 +53,9 @@ def write_segment_parquet(raw, dst):
     import pyarrow as pa, pyarrow.parquet as pq
     data = raw.get_data()
     tbl = pa.table({n: data[i] for i, n in enumerate(raw.ch_names)})
-    meta = {b"eeg4ai.sfreq": repr(float(raw.info["sfreq"])).encode(),
-            b"eeg4ai.ch_types": json.dumps(raw.get_channel_types()).encode(),
-            b"eeg4ai.ch_names": json.dumps(raw.ch_names).encode(), b"eeg4ai.source_file": b"brain_heart_reference"}
+    meta = {b"neeg4speed.sfreq": repr(float(raw.info["sfreq"])).encode(),
+            b"neeg4speed.ch_types": json.dumps(raw.get_channel_types()).encode(),
+            b"neeg4speed.ch_names": json.dumps(raw.ch_names).encode(), b"neeg4speed.source_file": b"brain_heart_reference"}
     pq.write_table(tbl.replace_schema_metadata(meta), dst)
 
 

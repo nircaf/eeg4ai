@@ -152,7 +152,7 @@ pub struct SegmentBandpower {
     pub channels: Vec<String>,
     pub n_epochs: usize,
     /// start of the segment in the recording (s), from the segment metadata
-    /// `eeg4ai.segment_start_s` (NaN when unknown); gives `onset_recording_s`
+    /// `neeg4speed.segment_start_s` (NaN when unknown); gives `onset_recording_s`
     pub segment_start_s: f64,
     /// feats[epoch][channel]
     pub feats: Vec<Vec<EpochFeatures>>,
@@ -176,7 +176,7 @@ pub fn segment_bandpower(raw: &Raw) -> SegmentBandpower {
 pub fn segment_bandpower_file(path: &Path) -> Result<SegmentBandpower> {
     let (raw, kv) = crate::output::read_segment(path)?;
     let mut sb = segment_bandpower(&raw);
-    sb.segment_start_s = kv.get("eeg4ai.segment_start_s").and_then(|v| v.parse().ok()).unwrap_or(f64::NAN);
+    sb.segment_start_s = kv.get("neeg4speed.segment_start_s").and_then(|v| v.parse().ok()).unwrap_or(f64::NAN);
     Ok(sb)
 }
 

@@ -1,6 +1,6 @@
-# eeg4ai
+# nEEG4speed
 
-> Fast, Python-exact EEG cleaning and analysis as one Rust binary. Input: EDF/BDF, BrainVision (.vhdr/.eeg) or CSV/TSV/TXT. Output: Parquet + CSV tables, SVG figures, an HTML dashboard and manifest.json. Cleaning (PyPREP + AutoReject), sleep staging (YASA), heartbeat-evoked potentials with patient-specific cardiac-field removal, band power, HRV and brain-heart coupling, matching MNE/YASA/PyPREP/AutoReject (to ~1e-5 by default, bit-identical with --exact), about 8x faster than the Python stack.
+> nEEG4speed = native EEG for speed. Fast, Python-exact EEG cleaning and analysis as one Rust binary. Input: EDF/BDF, BrainVision (.vhdr/.eeg) or CSV/TSV/TXT. Output: Parquet + CSV tables, SVG figures, an HTML dashboard and manifest.json. Cleaning (PyPREP + AutoReject), sleep staging (YASA), heartbeat-evoked potentials with patient-specific cardiac-field removal, band power, HRV and brain-heart coupling, matching MNE/YASA/PyPREP/AutoReject (to ~1e-5 by default, bit-identical with --exact), about 8x faster than the Python stack.
 
 ## Docs
 
@@ -12,13 +12,13 @@
 
 ## Quick commands
 
-- `eeg4ai inspect DIR --json`
-- `eeg4ai recordings DIR -o OUT --csv`
-- `eeg4ai run DIR -o OUT --stage N3,R,W --csv`
-- `eeg4ai cohort -o OUT`
+- `neeg4speed inspect DIR --json`
+- `neeg4speed recordings DIR -o OUT --csv`
+- `neeg4speed run DIR -o OUT --stage N3,R,W --csv`
+- `neeg4speed cohort -o OUT`
 - Results index: `OUT/manifest.json`
 
 ## Background
 
-- [White paper](docs/whitepaper/eeg4ai-whitepaper.md): method, benchmark and accuracy
+- [White paper](docs/whitepaper/neeg4speed-whitepaper.md): method, benchmark and accuracy
 - [Benchmark results](bench/results.md)

@@ -84,9 +84,9 @@ pub fn write_segment(path: &Path, raw: &Raw, extra: &[(String, String)]) -> Resu
     let cols: Vec<ArrayRef> = raw.data.iter().map(|d| Arc::new(Float64Array::from(d.clone())) as ArrayRef).collect();
     let batch = RecordBatch::try_new(Arc::new(Schema::new(fields)), cols)?;
     let mut meta = vec![
-        ("eeg4ai.sfreq".to_string(), format!("{:?}", raw.sfreq)),
-        ("eeg4ai.ch_types".to_string(), serde_json::to_string(&raw.ch_types.iter().map(|t| t.as_str()).collect::<Vec<_>>())?),
-        ("eeg4ai.ch_names".to_string(), serde_json::to_string(&raw.ch_names)?),
+        ("neeg4speed.sfreq".to_string(), format!("{:?}", raw.sfreq)),
+        ("neeg4speed.ch_types".to_string(), serde_json::to_string(&raw.ch_types.iter().map(|t| t.as_str()).collect::<Vec<_>>())?),
+        ("neeg4speed.ch_names".to_string(), serde_json::to_string(&raw.ch_names)?),
     ];
     meta.extend(extra.iter().cloned());
     write_batch(path, batch, meta)
@@ -115,8 +115,8 @@ pub fn read_segment(path: &Path) -> Result<(Raw, HashMap<String, String>)> {
             data[i].extend_from_slice(a.values());
         }
     }
-    let sfreq: f64 = kv.get("eeg4ai.sfreq").context("sfreq")?.parse()?;
-    let types: Vec<String> = serde_json::from_str(kv.get("eeg4ai.ch_types").context("types")?)?;
+    let sfreq: f64 = kv.get("neeg4speed.sfreq").context("sfreq")?.parse()?;
+    let types: Vec<String> = serde_json::from_str(kv.get("neeg4speed.ch_types").context("types")?)?;
     let ch_types = types
         .iter()
         .map(|t| match t.as_str() {
@@ -128,7 +128,7 @@ pub fn read_segment(path: &Path) -> Result<(Raw, HashMap<String, String>)> {
             _ => ChType::Misc,
         })
         .collect();
-    let ch_names: Vec<String> = match kv.get("eeg4ai.ch_names") {
+    let ch_names: Vec<String> = match kv.get("neeg4speed.ch_names") {
         Some(s) => serde_json::from_str(s)?,
         None => names,
     };

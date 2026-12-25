@@ -31,7 +31,7 @@ pub fn cohort(out: &Path, projects: &[String], stages: &[String]) -> Result<Vec<
     }
     files.sort();
     if files.is_empty() {
-        bail!("no research_table.parquet under {}/results (run `eeg4ai run` first)", out.display());
+        bail!("no research_table.parquet under {}/results (run `neeg4speed run` first)", out.display());
     }
     let long = combine_batches(&files, None)?;
     let dir = out.join("cohort");
@@ -244,7 +244,7 @@ pub fn write_manifest(out: &Path) -> Result<PathBuf> {
                 e["rows"] = json!(m.num_rows());
                 e["columns"] = json!(m.schema_descr().num_columns());
                 if let Some(kv) = m.key_value_metadata() {
-                    if let Some(d) = kv.iter().find(|k| k.key == "eeg4ai.description").and_then(|k| k.value.clone()) {
+                    if let Some(d) = kv.iter().find(|k| k.key == "neeg4speed.description").and_then(|k| k.value.clone()) {
                         e["description"] = json!(d);
                     }
                 }
@@ -257,7 +257,7 @@ pub fn write_manifest(out: &Path) -> Result<PathBuf> {
         *counts.entry(e["kind"].as_str().unwrap().to_string()).or_default() += 1;
     }
     let m = json!({
-        "tool": "eeg4ai", "version": env!("CARGO_PKG_VERSION"),
+        "tool": "neeg4speed", "version": env!("CARGO_PKG_VERSION"),
         "generated": chrono::Local::now().naive_local().format("%Y-%m-%dT%H:%M:%S").to_string(),
         "counts": counts,
         "start_here": {

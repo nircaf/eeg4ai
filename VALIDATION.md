@@ -13,7 +13,7 @@ Machine: 4 vCPU (AVX-512).
 
 ## End-to-end (EDF in, cleaned segment and HEP out)
 
-`validation/e2e_compare.sh` runs `eeg4ai run` and compares its output with
+`validation/e2e_compare.sh` runs `neeg4speed run` and compares its output with
 `run_python_reference.py` dumps. It checks the cleaned segments against the Python pickles, and the HEP, ECG-HEP and
 R-peaks against the worker outputs.
 
@@ -75,7 +75,7 @@ about 3e-15 come from the HEP stage's own reductions.
 3. **AutoReject's Bayesian optimisation.** The Gaussian-process kernel matrix is nearly singular (condition number
    about 4e11), so the proposed thresholds depend on LAPACK's exact rounding. This also differs between machines
    running Python. The chosen thresholds agreed to about 1e-12 and the bad epochs were identical on every input,
-   but that is not guaranteed for every recording. Setting `EEG4AI_SCIPY_OPENBLAS` / `EEG4AI_NUMPY_OPENBLAS` to
+   but that is not guaranteed for every recording. Setting `NEEG4SPEED_SCIPY_OPENBLAS` / `NEEG4SPEED_NUMPY_OPENBLAS` to
    the OpenBLAS libraries that ship with scipy and numpy makes Rust call the same LAPACK routines.
 4. **CPU-dependent numpy kernels.** numpy's `exp` (SVML), its dot product (the OpenBLAS AVX-512 kernel) and its FMA
    use depend on the CPU. The Rust code reproduces the AVX-512, FMA-enabled behaviour. On older CPUs, Python itself
@@ -92,7 +92,7 @@ python validation/make_synthetic_edf.py data/EDF_Format/SYN/SYN-001.edf
 python validation/run_python_reference.py --edf-root data/EDF_Format/SYN --stage light_sleep \
        --workdir pyref --dump pyref/py_dump
 cargo build --release
-validation/e2e_compare.sh target/release/eeg4ai /tmp/rust_out data/EDF_Format/SYN:light_sleep:pyref
+validation/e2e_compare.sh target/release/neeg4speed /tmp/rust_out data/EDF_Format/SYN:light_sleep:pyref
 ```
 
 ## ICA variant of the HEP worker (`apply_ica=True`, `src/ica/`)
@@ -155,18 +155,18 @@ References: `validation/network_reference.py` and `validation/brain_heart_refere
 * **networkx ports** (transitivity, global efficiency, degree assortativity, label-propagation modularity): 600/600 random and edge-case graphs give identical values and communities.
 * **`compute_network_features`**: 40 random EEG windows × 5 bands are bit-identical, including zero-variance channels, duplicate channels and NaNs.
 * **`compute_brain_heart_coupling`**: 15 cases, including 250/500 Hz, an inverted ECG, NaN gaps, several EDFs averaged and step 2.5 s. R-peaks, quality masks and every window of every band table are bit-identical. The flat-ECG, no-ECG and no-EEG cases fail or skip the same way as Python.
-* **Not exact:** the only difference is scipy's `lfilter_zi`, which solves an ill-conditioned system with OpenBLAS. It changes the start transient of the cleaned ECG by up to 2e-8 relative, and no output changes. Setting `EEG4AI_NUMPY_OPENBLAS=<numpy.libs/libscipy_openblas64_*.so>` loads numpy's own solver and makes it exact.
+* **Not exact:** the only difference is scipy's `lfilter_zi`, which solves an ill-conditioned system with OpenBLAS. It changes the start transient of the cleaned ECG by up to 2e-8 relative, and no output changes. Setting `NEEG4SPEED_NUMPY_OPENBLAS=<numpy.libs/libscipy_openblas64_*.so>` loads numpy's own solver and makes it exact.
 * **Speed:** 0.15–0.6 s in Rust vs 44–256 s in Python per patient.
 
 ## Whole-recording features (`recordings` subcommand; `src/features/{eeg_features,recording}.rs`)
 
 Reference: `validation/eeg_features_reference.py` (real `edf_cleaning.process_file` and
 `eeg_data_to_features`), compared by `src/bin/features_check.rs {features|edfmeta|recording|fft}`
-and by the `eeg4ai recordings` CLI.
+and by the `neeg4speed recordings` CLI.
 
 * **`eeg_data_to_features` on the same cleaned data:** every column (299–460 per row) and every per-window PSD/MPF value is bit-identical, with the same key order and int/float types.
 * **EDF header metadata** (MNE `raw.info` keys, annotations repr, highpass/lowpass, meas_date): identical on all fixtures.
-* **End-to-end from raw EDF** (`eeg4ai recordings`):
+* **End-to-end from raw EDF** (`neeg4speed recordings`):
 
 | Recording | Rows | Columns and dtypes | Worst relative diff | Rust | Python |
 |---|---|---|---|---|---|
@@ -179,7 +179,7 @@ and by the `eeg4ai recordings` CLI.
 
 ## Research tables written by the pipeline
 
-Validated per family in `RESEARCH_FEATURES.md` (`src/bin/research_check.rs` against neurokit2 / yasa / antropy). Running them inside `eeg4ai run` leaves the stage outputs unchanged: SYN light_sleep segment max_rel 1.63e-15, HEP 4.75e-15, identical decisions.
+Validated per family in `RESEARCH_FEATURES.md` (`src/bin/research_check.rs` against neurokit2 / yasa / antropy). Running them inside `neeg4speed run` leaves the stage outputs unchanged: SYN light_sleep segment max_rel 1.63e-15, HEP 4.75e-15, identical decisions.
 
 ## Patient-specific CFAR (`src/hep/cfar.rs`)
 
@@ -202,7 +202,7 @@ python3 validation/cfar_reference_check.py OUT MULTI light_sleep MULTI-001
 
 ## Input formats (`src/formats.rs`)
 
-The same synthetic recording, converted with `eeg4ai convert`, gives these results compared with the EDF run:
+The same synthetic recording, converted with `neeg4speed convert`, gives these results compared with the EDF run:
 
 | input | HEP / ECG-HEP max rel. diff vs EDF | R-peaks | recording features (worst of 291 signal features) |
 |---|---|---|---|
@@ -216,8 +216,8 @@ text round trips and text variants (tab, whitespace, `#` header lines, time colu
 ## Segment-local processing (default) and `--exact`
 
 The sleep pipeline uses only the staging channels (central EEG, EOG, EMG) over the whole night. Every other EEG
-channel is used only inside the selected segment. By default eeg4ai notch-filters, band-passes and resamples those
-channels over the segment ±300 s, not over the whole recording (`EEG4AI_DEFER_PAD` sets the padding in seconds):
+channel is used only inside the selected segment. By default nEEG4speed notch-filters, band-passes and resamples those
+channels over the segment ±300 s, not over the whole recording (`NEEG4SPEED_DEFER_PAD` sets the padding in seconds):
 
 - **Filters.** The FIR filters reach about 7 s, so inside the window their output equals the full-length output.
 - **Resampling.** The window starts on a whole second and its FFT padding is chosen congruent to the full-length

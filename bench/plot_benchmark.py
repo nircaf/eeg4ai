@@ -37,9 +37,9 @@ def fig_speed(res, mode):
     y = np.arange(len(W))[::-1]
     h = 0.36
     for ax, (k, title, word) in zip(axes, metrics):
-        P = np.array([w["python"][k] for w in W]); R = np.array([w["eeg4ai"][k] for w in W])
+        P = np.array([w["python"][k] for w in W]); R = np.array([w["neeg4speed"][k] for w in W])
         ax.barh(y + h / 2 + 0.02, P, h, color=t["s2"], label="Python reference")
-        ax.barh(y - h / 2 - 0.02, R, h, color=t["s1"], label="eeg4ai")
+        ax.barh(y - h / 2 - 0.02, R, h, color=t["s1"], label="nEEG4speed")
         xmax = max(P.max(), R.max())
         for yi, p, r in zip(y, P, R):
             ax.text(p + xmax * 0.015, yi + h / 2 + 0.02, f"{p:,.0f}" if p >= 100 else f"{p:.1f}", va="center", fontsize=9, color=t["text2"])
@@ -73,16 +73,16 @@ def fig_headline(res, mode):
     W = res["workloads"]
     tot = lambda side, k: sum(w[side][k] for w in W)
     peak = lambda side: max(w[side]["peak_mib"] for w in W) / 1024
-    panels = [("Total time", tot("python", "wall_s"), tot("eeg4ai", "wall_s"), "s", "faster"),
-              ("CPU time", tot("python", "cpu_s"), tot("eeg4ai", "cpu_s"), "s", "less compute"),
-              ("Peak memory", peak("python"), peak("eeg4ai"), "GiB", "less memory")]
+    panels = [("Total time", tot("python", "wall_s"), tot("neeg4speed", "wall_s"), "s", "faster"),
+              ("CPU time", tot("python", "cpu_s"), tot("neeg4speed", "cpu_s"), "s", "less compute"),
+              ("Peak memory", peak("python"), peak("neeg4speed"), "GiB", "less memory")]
     fig, axes = plt.subplots(1, 3, figsize=(13.5, 4.3), dpi=DPI)
     for ax, (title, p, r, unit, word) in zip(axes, panels):
         ax.bar([0, 1], [p, r], width=0.62, color=[t["s2"], t["s1"]])
         fmtv = (lambda v: f"{v:.1f} {unit}") if unit == "GiB" else (lambda v: f"{v:,.0f} {unit}")
         ax.text(0, p * 1.02, fmtv(p), ha="center", va="bottom", fontsize=13, color=t["text2"])
         ax.text(1, r * 1.02 + p * 0.02, fmtv(r), ha="center", va="bottom", fontsize=13, color=t["text"], fontweight="bold")
-        ax.set_xticks([0, 1], ["Python", "eeg4ai"], fontsize=13)
+        ax.set_xticks([0, 1], ["Python", "nEEG4speed"], fontsize=13)
         ax.tick_params(axis="x", length=0)
         ax.set_yticks([]); ax.grid(False)
         ax.spines["bottom"].set_visible(True)
@@ -106,7 +106,7 @@ def fig_accuracy(res, mode):
     for w in res["workloads"]:
         for v in w["accuracy"]["values"]:
             a = pools.setdefault(v["output"], ([], []))
-            a[0].extend(v["python"]); a[1].extend(v["eeg4ai"])
+            a[0].extend(v["python"]); a[1].extend(v["neeg4speed"])
     order = [k for k in ("cleaned EEG", "HEP", "features") if k in pools]
     fig = plt.figure(figsize=(12.5, 8.4), dpi=DPI)
     gs = fig.add_gridspec(2, len(order), height_ratios=[1, 0.62], wspace=0.38, hspace=0.42)
@@ -131,7 +131,7 @@ def fig_accuracy(res, mode):
         ax.scatter(p, r, s=9, color=t["s1"], alpha=0.55, lw=0, zorder=2)
         ax.set_xlim(lo - pad, hi + pad); ax.set_ylim(lo - pad, hi + pad); ax.set_aspect("equal")
         ax.set_title(ttl, fontsize=12)
-        ax.set_xlabel(f"Python ({unit})", fontsize=10); ax.set_ylabel(f"eeg4ai ({unit})", fontsize=10)
+        ax.set_xlabel(f"Python ({unit})", fontsize=10); ax.set_ylabel(f"nEEG4speed ({unit})", fontsize=10)
         ax.locator_params(nbins=4)
 
     # max relative difference per output type, log scale, against float precision references
@@ -180,7 +180,7 @@ def fig_accuracy(res, mode):
     ax.set_xlabel("max relative difference vs Python (bit-identical plotted at the left edge)", fontsize=9.5)
     ax.set_title("Worst difference per output and subject, all workloads", fontsize=12)
     n = sum(w["accuracy"]["summary"]["values_compared"] for w in res["workloads"])
-    fig.suptitle(f"eeg4ai vs Python on {n:,} output values: every point on the identity line", x=0.01, ha="left",
+    fig.suptitle(f"nEEG4speed vs Python on {n:,} output values: every point on the identity line", x=0.01, ha="left",
                  fontsize=13, fontweight="bold", y=0.99)
     fig.subplots_adjust(left=0.15, right=0.98, top=0.9, bottom=0.08)
     pos = ax.get_position()
@@ -193,23 +193,23 @@ def table(res):
     from benchmark import markdown
     m = res["machine"]
     lines = [f"Measured {res['date']} on {m['cpu']}, {m['cores']} cores, {m['ram_gib']} GiB RAM, {m['os']}.",
-             f"Python {m['python']} with {m['python_packages']}; {m['eeg4ai']}. Median of {res['repeats']} runs.", "",
+             f"Python {m['python']} with {m['python_packages']}; {m['neeg4speed']}. Median of {res['repeats']} runs.", "",
              markdown(res), ""]
-    pw = sum(w["python"]["wall_s"] for w in res["workloads"]); rw = sum(w["eeg4ai"]["wall_s"] for w in res["workloads"])
-    pc = sum(w["python"]["cpu_s"] for w in res["workloads"]); rc = sum(w["eeg4ai"]["cpu_s"] for w in res["workloads"])
-    r1 = sum(w["eeg4ai_1thread"]["wall_s"] for w in res["workloads"])
+    pw = sum(w["python"]["wall_s"] for w in res["workloads"]); rw = sum(w["neeg4speed"]["wall_s"] for w in res["workloads"])
+    pc = sum(w["python"]["cpu_s"] for w in res["workloads"]); rc = sum(w["neeg4speed"]["cpu_s"] for w in res["workloads"])
+    r1 = sum(w["neeg4speed_1thread"]["wall_s"] for w in res["workloads"])
     pcomp = [w["python"].get("compute_s") for w in res["workloads"]]
-    lines += [f"All workloads: Python {pw:.0f} s wall / {pc:.0f} s CPU; eeg4ai {rw:.0f} s wall / {rc:.0f} s CPU "
-              f"(**{pw / rw:.1f}× faster, {pc / rc:.1f}× less CPU**). eeg4ai on one thread: {r1:.0f} s ({pw / r1:.1f}× faster).", ""]
+    lines += [f"All workloads: Python {pw:.0f} s wall / {pc:.0f} s CPU; nEEG4speed {rw:.0f} s wall / {rc:.0f} s CPU "
+              f"(**{pw / rw:.1f}× faster, {pc / rc:.1f}× less CPU**). nEEG4speed on one thread: {r1:.0f} s ({pw / r1:.1f}× faster).", ""]
     if all(x is not None for x in pcomp):
         lines += [f"Python time inside the pipeline only (interpreter start-up and imports excluded): {sum(pcomp):.0f} s "
-                  f"→ eeg4ai is still {sum(pcomp) / rw:.1f}× faster.", ""]
-    full = [w for w in res["workloads"] if "eeg4ai_full" in w]
+                  f"→ nEEG4speed is still {sum(pcomp) / rw:.1f}× faster.", ""]
+    full = [w for w in res["workloads"] if "neeg4speed_full" in w]
     if full:
-        lines += ["Full default eeg4ai run (patient-specific CFAR, ~500 research features, HRV, brain-heart coupling, "
+        lines += ["Full default nEEG4speed run (patient-specific CFAR, ~500 research features, HRV, brain-heart coupling, "
                   "figures, dashboard, CSV) vs the Python reference doing only staging, cleaning and HEP:", "",
-                  "| workload | Python (less work) | eeg4ai full |", "|---|---:|---:|"]
-        lines += [f"| {name(w)} | {w['python']['wall_s']:.1f} s | {w['eeg4ai_full']['wall_s']:.1f} s ({w['python']['wall_s'] / w['eeg4ai_full']['wall_s']:.1f}× faster) |" for w in full]
+                  "| workload | Python (less work) | nEEG4speed full |", "|---|---:|---:|"]
+        lines += [f"| {name(w)} | {w['python']['wall_s']:.1f} s | {w['neeg4speed_full']['wall_s']:.1f} s ({w['python']['wall_s'] / w['neeg4speed_full']['wall_s']:.1f}× faster) |" for w in full]
     return "\n".join(lines) + "\n"
 
 
@@ -217,39 +217,39 @@ def readme_block(res):
     """The README benchmark table and bullet points, from the results."""
     W = res["workloads"]
     gib = lambda m: f"{m / 1024:.1f}"
-    rows = ["| workload (synthetic PSG) | Python | eeg4ai | faster | CPU time | peak memory (GiB) | worst difference | `--exact` (difference) |",
+    rows = ["| workload (synthetic PSG) | Python | nEEG4speed | faster | CPU time | peak memory (GiB) | worst difference | `--exact` (difference) |",
             "|---|---:|---:|---:|---:|---:|---:|---:|"]
     e = lambda a: "0" if a == 0 else f"{a:.0e}"
     for w in W:
-        p, r, a = w["python"], w["eeg4ai"], w["accuracy"]["summary"]["worst_max_rel"]
-        ex = (f"{w['eeg4ai_exact']['wall_s']:.1f} s ({e(w['accuracy_exact']['summary']['worst_max_rel'])})"
-              if "eeg4ai_exact" in w else "same")
+        p, r, a = w["python"], w["neeg4speed"], w["accuracy"]["summary"]["worst_max_rel"]
+        ex = (f"{w['neeg4speed_exact']['wall_s']:.1f} s ({e(w['accuracy_exact']['summary']['worst_max_rel'])})"
+              if "neeg4speed_exact" in w else "same")
         rows.append(f"| {name(w)} ({sub(w)}) | {p['wall_s']:.1f} s | {r['wall_s']:.1f} s | **{p['wall_s'] / r['wall_s']:.1f}×** | "
                     f"{p['cpu_s']:.0f} → {r['cpu_s']:.0f} s | {gib(p['peak_mib'])} → {gib(r['peak_mib'])} | {e(a)} | {ex} |")
-    pw, rw = sum(w["python"]["wall_s"] for w in W), sum(w["eeg4ai"]["wall_s"] for w in W)
-    pc, rc = sum(w["python"]["cpu_s"] for w in W), sum(w["eeg4ai"]["cpu_s"] for w in W)
+    pw, rw = sum(w["python"]["wall_s"] for w in W), sum(w["neeg4speed"]["wall_s"] for w in W)
+    pc, rc = sum(w["python"]["cpu_s"] for w in W), sum(w["neeg4speed"]["cpu_s"] for w in W)
     rows.append(f"| **total** | **{pw:.0f} s** | **{rw:.0f} s** | **{pw / rw:.1f}×** | **{pc:.0f} → {rc:.0f} s ({pc / rc:.1f}×)** | | | |")
     st = [w for w in W if w["workload"] == "run"]
     bul = []
     comp = [w["python"].get("compute_s") for w in W]
     if all(c is not None for c in comp):
-        bul.append(f"- **Leaving out Python's start-up** (interpreter and imports), eeg4ai is still **{sum(comp) / rw:.1f}× faster**.")
-    r1 = [w["eeg4ai_1thread"] for w in W]
-    bul.append(f"- **On a single thread** eeg4ai is still {pw / sum(r['wall_s'] for r in r1):.1f}× faster and uses "
+        bul.append(f"- **Leaving out Python's start-up** (interpreter and imports), nEEG4speed is still **{sum(comp) / rw:.1f}× faster**.")
+    r1 = [w["neeg4speed_1thread"] for w in W]
+    bul.append(f"- **On a single thread** nEEG4speed is still {pw / sum(r['wall_s'] for r in r1):.1f}× faster and uses "
                f"{pc / sum(r['cpu_s'] for r in r1):.1f}× less CPU time, at {min(r['peak_mib'] for r in r1) / 1024:.1f}–"
                f"{max(r['peak_mib'] for r in r1) / 1024:.1f} GiB peak memory.")
-    full = [w for w in st if "eeg4ai_full" in w]
+    full = [w for w in st if "neeg4speed_full" in w]
     if full:
-        sp = [w["python"]["wall_s"] / w["eeg4ai_full"]["wall_s"] for w in full]
-        bul.append(f"- **With everything switched on,** eeg4ai is still {min(sp):.1f}–{max(sp):.1f}× faster than Python doing only "
+        sp = [w["python"]["wall_s"] / w["neeg4speed_full"]["wall_s"] for w in full]
+        bul.append(f"- **With everything switched on,** nEEG4speed is still {min(sp):.1f}–{max(sp):.1f}× faster than Python doing only "
                    "staging, cleaning and HEP. Everything means patient-specific CFAR, about 500 research features, HRV, "
                    "brain–heart coupling, figures, the dashboard and CSV.")
     if st:
         h = sum(w["hours"] for w in st)
-        ph, rh = sum(w["python"]["wall_s"] for w in st) / h, sum(w["eeg4ai"]["wall_s"] for w in st) / h
+        ph, rh = sum(w["python"]["wall_s"] for w in st) / h, sum(w["neeg4speed"]["wall_s"] for w in st) / h
         bul.append(f"- **At study scale:** extrapolating the measured per-hour rates linearly, sleep-stage processing of 1,000 "
                    f"overnight (8 h) recordings on one {res['machine']['cores']}-core machine takes about {ph * 8000 / 3600:.0f} hours "
-                   f"in Python and about {rh * 8000 / 3600:.0f} hours in eeg4ai.")
+                   f"in Python and about {rh * 8000 / 3600:.0f} hours in nEEG4speed.")
     return "\n".join(rows) + "\n\n" + "\n".join(bul) + "\n"
 
 

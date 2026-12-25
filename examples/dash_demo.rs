@@ -1,4 +1,4 @@
-use eeg4ai::{output::SummaryRow, pipeline::write_hep, stages::HepOut};
+use neeg4speed::{output::SummaryRow, pipeline::write_hep, stages::HepOut};
 use std::path::PathBuf;
 fn main() -> anyhow::Result<()> {
     let out = PathBuf::from(std::env::args().nth(1).unwrap());
@@ -16,5 +16,5 @@ fn main() -> anyhow::Result<()> {
     }
     std::fs::write(res.join("summary.json"), serde_json::to_string(&rows)?)?;
     std::fs::write(res.join("run_meta.json"), r#"{"project":"DEMO","stage":"N3","total_patients":8}"#)?;
-    eeg4ai::dashboard::write(&out, None)?; Ok(())
+    neeg4speed::dashboard::write(&out, None)?; Ok(())
 }

@@ -1,4 +1,4 @@
-"""Head-to-head benchmark: eeg4ai vs the Python reference pipeline, on the same recordings and machine.
+"""Head-to-head benchmark: nEEG4speed vs the Python reference pipeline, on the same recordings and machine.
 
 For every workload it measures, for each side:
     wall time (s), CPU time (user+sys over the whole process tree, s), peak memory (summed RSS of the
@@ -6,13 +6,13 @@ For every workload it measures, for each side:
 and then compares the outputs value by value (accuracy).
 
 usage:
-    EEG4AI_PY_REFERENCE=/path/to/python/pipeline \\
-    python bench/benchmark.py --bin target/release/eeg4ai --work /tmp/bench \\
+    NEEG4SPEED_PY_REFERENCE=/path/to/python/pipeline \\
+    python bench/benchmark.py --bin target/release/neeg4speed --work /tmp/bench \\
         --run DATA/SYN:light_sleep --run DATA/MULTI:light_sleep --recordings DATA/FEAT --repeats 3
 
     --run DIR:STAGE     sleep-stage pipeline: staging -> segment -> cleaning -> HEP
                         Python: HEP_parquet_generation + 6_hep_group_comparison worker
-                        eeg4ai: `run --reference-channels --no-cfar --skip-features` (the same work), in the
+                        neeg4speed: `run --reference-channels --no-cfar --skip-features` (the same work), in the
                         default segment-local mode and with `--exact`, plus the full default run (CFAR,
                         all features, figures, CSV)
     --recordings DIR    whole-recording cleaning + feature extraction (edf_cleaning.process_file vs `recordings`)
@@ -65,7 +65,7 @@ def measure(cmd, cwd=None, env=None):
         if line.startswith('{"t_total"'):
             m["compute_s"] = json.loads(line)["t_total"]  # Python: time inside the pipeline, after imports
             break
-    for stream in ("out", "err"):  # per-stage seconds (--stage-times / EEG4AI_STAGE_TIMES)
+    for stream in ("out", "err"):  # per-stage seconds (--stage-times / NEEG4SPEED_STAGE_TIMES)
         for line in buf[stream].decode(errors="replace").splitlines()[::-1]:
             if line.startswith('{"stage_times"'):
                 m["stage_times"] = json.loads(line)["stage_times"]
@@ -110,14 +110,14 @@ def stage_run(args, root, stage, env):
 
     res = {"workload": "run", "project": project, "stage": stage, "recordings": n_files, "hours": hours}
     res["python"] = repeat(args.repeats, lambda: measure(py(False), env=env)); print("  python      ", fmt(res["python"]), flush=True)
-    res["eeg4ai"] = repeat(args.repeats, lambda: measure(rust_eq(w / "rust"))); print("  eeg4ai      ", fmt(res["eeg4ai"]), flush=True)
-    res["eeg4ai_exact"] = repeat(args.repeats, lambda: measure(rust_eq(w / "rust_exact", "--exact"))); print("  eeg4ai exact", fmt(res["eeg4ai_exact"]), flush=True)
-    res["eeg4ai_1thread"] = repeat(args.repeats, lambda: measure(rust_eq(w / "rust1", "--threads", "1")))
-    print("  eeg4ai (1 thread)", fmt(res["eeg4ai_1thread"]))
-    res["eeg4ai_full"] = repeat(args.repeats, lambda: (fresh(w / "rust_full"), measure(rust_full))[1])
-    print("  eeg4ai full ", fmt(res["eeg4ai_full"]))
+    res["neeg4speed"] = repeat(args.repeats, lambda: measure(rust_eq(w / "rust"))); print("  nEEG4speed      ", fmt(res["neeg4speed"]), flush=True)
+    res["neeg4speed_exact"] = repeat(args.repeats, lambda: measure(rust_eq(w / "rust_exact", "--exact"))); print("  nEEG4speed exact", fmt(res["neeg4speed_exact"]), flush=True)
+    res["neeg4speed_1thread"] = repeat(args.repeats, lambda: measure(rust_eq(w / "rust1", "--threads", "1")))
+    print("  nEEG4speed (1 thread)", fmt(res["neeg4speed_1thread"]))
+    res["neeg4speed_full"] = repeat(args.repeats, lambda: (fresh(w / "rust_full"), measure(rust_full))[1])
+    print("  nEEG4speed full ", fmt(res["neeg4speed_full"]))
 
-    # accuracy: one Python run with every intermediate captured, against the eeg4ai run above
+    # accuracy: one Python run with every intermediate captured, against the nEEG4speed run above
     measure(py(True), env=env)
     res["accuracy"] = compare_stage(w / "rust", w / "py", project, stage)
     res["accuracy_exact"] = compare_stage(w / "rust_exact", w / "py", project, stage)
@@ -140,9 +140,9 @@ def recordings_run(args, root, env):
     rust = [args.bin, "--reference-channels", "recordings", root, "-o", str(w / "rust"), "-q"]
     res = {"workload": "recordings", "project": project, "stage": "whole recording", "recordings": len(info), "hours": hours}
     res["python"] = repeat(args.repeats, lambda: (fresh(w / "py"), measure(py, env=env))[1]); print("  python      ", fmt(res["python"]), flush=True)
-    res["eeg4ai"] = repeat(args.repeats, lambda: (fresh(w / "rust"), measure(rust))[1]); print("  eeg4ai      ", fmt(res["eeg4ai"]), flush=True)
-    res["eeg4ai_1thread"] = repeat(args.repeats, lambda: (fresh(w / "rust"), measure(rust[:2] + ["--threads", "1"] + rust[2:]))[1])
-    print("  eeg4ai (1 thread)", fmt(res["eeg4ai_1thread"]))
+    res["neeg4speed"] = repeat(args.repeats, lambda: (fresh(w / "rust"), measure(rust))[1]); print("  nEEG4speed      ", fmt(res["neeg4speed"]), flush=True)
+    res["neeg4speed_1thread"] = repeat(args.repeats, lambda: (fresh(w / "rust"), measure(rust[:2] + ["--threads", "1"] + rust[2:]))[1])
+    print("  nEEG4speed (1 thread)", fmt(res["neeg4speed_1thread"]))
     res["accuracy"] = compare_recordings(w / "rust", w / "py", project)
     print("  accuracy    ", json.dumps(res["accuracy"]["summary"]), flush=True)
     if not args.keep:
@@ -176,10 +176,10 @@ def compare_stage(rust, pyw, project, stage):
         checks.append({"output": "cleaned EEG segment", "subject": pid.upper(), "n_values": int(P.size),
                        "max_rel": rel(R, P) if same else None, "max_abs_v": float(np.max(np.abs(R - P))) if same else None,
                        "bit_identical": bool(same and np.array_equal(R, P)),
-                       "discrete_equal": bool(same and json.loads(md["eeg4ai.ch_names"]) == raw.ch_names
-                                              and json.loads(md["eeg4ai.ch_types"]) == raw.get_channel_types())})
+                       "discrete_equal": bool(same and json.loads(md["neeg4speed.ch_names"]) == raw.ch_names
+                                              and json.loads(md["neeg4speed.ch_types"]) == raw.get_channel_types())})
         idx = np.linspace(0, P.size - 1, 2000).astype(int)
-        values.append({"output": "cleaned EEG", "python": P.ravel()[idx].tolist(), "eeg4ai": R.ravel()[idx].tolist()})
+        values.append({"output": "cleaned EEG", "python": P.ravel()[idx].tolist(), "neeg4speed": R.ravel()[idx].tolist()})
     dump = pyw / "py_dump"
     summ = json.load(open(dump / "summary.json"))["results"]
     for pid_py, info in summ.items():
@@ -202,7 +202,7 @@ def compare_stage(rust, pyw, project, stage):
                        "discrete_equal": True})
         checks.append({"output": "R-peaks", "subject": pid, "n_values": int(prp.size), "max_rel": 0.0 if np.array_equal(rp, prp) else None,
                        "max_abs_v": None, "bit_identical": bool(np.array_equal(rp, prp)), "discrete_equal": bool(np.array_equal(rp, prp))})
-        values.append({"output": "HEP", "python": P.ravel().tolist(), "eeg4ai": R.ravel().tolist()})
+        values.append({"output": "HEP", "python": P.ravel().tolist(), "neeg4speed": R.ravel().tolist()})
     return {"checks": checks, "values": values, "summary": summarize(checks)}
 
 
@@ -233,7 +233,7 @@ def compare_recordings(rust, pyw, project):
                 disc &= [str(v) for v in r[c]] == [str(v) for v in p[c]]
         checks.append({"output": "recording features", "subject": name, "n_values": n, "max_rel": worst,
                        "bit_identical": False, "discrete_equal": bool(disc)})
-        values.append({"output": "features", "python": pv, "eeg4ai": rv})
+        values.append({"output": "features", "python": pv, "neeg4speed": rv})
     return {"checks": checks, "values": values, "summary": summarize(checks)}
 
 
@@ -251,7 +251,7 @@ def fmt(m):
 # ---------------------------------------------------------------- main
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--bin", default=str(HERE.parent / "target" / "release" / "eeg4ai"))
+    ap.add_argument("--bin", default=str(HERE.parent / "target" / "release" / "neeg4speed"))
     ap.add_argument("--work", required=True)
     ap.add_argument("--run", action="append", default=[], metavar="DIR:STAGE")
     ap.add_argument("--recordings", action="append", default=[], metavar="DIR")
@@ -259,8 +259,8 @@ def main():
     ap.add_argument("--keep", action="store_true", help="keep each workload's outputs (default: delete after comparing)")
     args = ap.parse_args()
     args.bin = os.path.abspath(args.bin)
-    if not os.environ.get("EEG4AI_PY_REFERENCE"):
-        sys.exit("set EEG4AI_PY_REFERENCE to the Python reference pipeline's directory")
+    if not os.environ.get("NEEG4SPEED_PY_REFERENCE"):
+        sys.exit("set NEEG4SPEED_PY_REFERENCE to the Python reference pipeline's directory")
     os.makedirs(args.work, exist_ok=True)
     env = dict(os.environ)
     py_versions = subprocess.run([sys.executable, "-c", "import mne,yasa,pyprep,autoreject,neurokit2,numpy,scipy;"
@@ -269,7 +269,7 @@ def main():
     results = {
         "machine": {"cpu": cpu_name(), "cores": os.cpu_count(), "ram_gib": round(psutil.virtual_memory().total / 2**30),
                     "os": platform.platform(), "python": platform.python_version(), "python_packages": py_versions,
-                    "eeg4ai": subprocess.run([args.bin, "--version"], capture_output=True, text=True).stdout.strip()},
+                    "neeg4speed": subprocess.run([args.bin, "--version"], capture_output=True, text=True).stdout.strip()},
         "repeats": args.repeats, "date": time.strftime("%Y-%m-%d"), "workloads": [],
     }
     for spec in args.run:
@@ -301,10 +301,10 @@ def cpu_name():
 
 
 def markdown(res):
-    rows = ["| workload | data | Python wall | eeg4ai wall | speed-up | Python CPU | eeg4ai CPU | CPU saved | Python peak RAM | eeg4ai peak RAM | worst rel. diff | discrete outputs |",
+    rows = ["| workload | data | Python wall | nEEG4speed wall | speed-up | Python CPU | nEEG4speed CPU | CPU saved | Python peak RAM | nEEG4speed peak RAM | worst rel. diff | discrete outputs |",
             "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|"]
     for w in res["workloads"]:
-        p, r, a = w["python"], w["eeg4ai"], w["accuracy"]["summary"]
+        p, r, a = w["python"], w["neeg4speed"], w["accuracy"]["summary"]
         rows.append(f"| {w['project']} · {w['stage']} | {w['recordings']} rec, {w['hours']:.1f} h | {p['wall_s']:.1f} s | {r['wall_s']:.1f} s | "
                     f"**{p['wall_s'] / r['wall_s']:.1f}×** | {p['cpu_s']:.1f} s | {r['cpu_s']:.1f} s | **{p['cpu_s'] / r['cpu_s']:.1f}×** | "
                     f"{p['peak_mib']:.0f} MiB | {r['peak_mib']:.0f} MiB | {a['worst_max_rel']:.1e} | {'identical' if a['all_discrete_equal'] else 'DIFFER'} |")

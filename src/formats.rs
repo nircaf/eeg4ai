@@ -42,7 +42,7 @@ fn ext(p: &Path) -> String {
     p.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default()
 }
 
-/// Whether a path is a recording eeg4ai reads (for folder walks).
+/// Whether a path is a recording neeg4speed reads (for folder walks).
 pub fn is_recording(p: &Path) -> bool {
     let e = ext(p);
     if e == "eeg" {
@@ -344,7 +344,7 @@ mod tests {
     use super::*;
 
     fn tmp(name: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("eeg4ai_fmt_{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("neeg4speed_fmt_{}", std::process::id()));
         std::fs::create_dir_all(&d).unwrap();
         d.join(name)
     }

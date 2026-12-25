@@ -7,8 +7,8 @@
 //! then `yasa::stage_and_select`, and compares every intermediate.
 
 use anyhow::{bail, Context, Result};
-use eeg4ai::yasa::{self, Stage};
-use eeg4ai::*;
+use neeg4speed::yasa::{self, Stage};
+use neeg4speed::*;
 use std::io::Read;
 use std::path::Path;
 use std::time::Instant;
@@ -103,7 +103,7 @@ fn main() -> Result<()> {
     if args.len() == 3 && args[1] == "--probe-fir" {
         // dump FIR designs for a bitwise comparison with MNE (debug aid)
         let out = Path::new(&args[2]);
-        use eeg4ai::dsp::mne_filter::{create_filter, create_notch};
+        use neeg4speed::dsp::mne_filter::{create_filter, create_notch};
         let h = create_filter(100.0, Some(0.4), Some(30.0), 720000)?;
         npy::write_f64(&out.join("h_100_0.4_30.npy"), &h, &[h.len()])?;
         let h = create_filter(256.0, Some(0.1), Some(40.0), 1843200)?;

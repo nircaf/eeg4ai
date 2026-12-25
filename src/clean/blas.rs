@@ -7,8 +7,8 @@
 //! builds that scipy (`dpotrf`/`dpotrs`/`dtrtrs`) and numpy (`cblas_dgemv` for `K @ alpha`) use
 //! can be loaded at runtime:
 //!
-//! * `EEG4AI_SCIPY_OPENBLAS` = path to scipy's `libscipy_openblas-*.so` (LP64, `scipy_` prefix)
-//! * `EEG4AI_NUMPY_OPENBLAS` = path to numpy's `libscipy_openblas64_-*.so` (ILP64)
+//! * `NEEG4SPEED_SCIPY_OPENBLAS` = path to scipy's `libscipy_openblas-*.so` (LP64, `scipy_` prefix)
+//! * `NEEG4SPEED_NUMPY_OPENBLAS` = path to numpy's `libscipy_openblas64_-*.so` (ILP64)
 //!
 //! When unset (or loading fails) the pure-Rust GP is used; its BO proposals then agree with Python
 //! only up to rounding (see module docs of `autoreject`).
@@ -47,8 +47,8 @@ pub struct ExactLapack {
 }
 
 fn load() -> Option<ExactLapack> {
-    let sp = std::env::var_os("EEG4AI_SCIPY_OPENBLAS")?;
-    let npp = std::env::var_os("EEG4AI_NUMPY_OPENBLAS")?;
+    let sp = std::env::var_os("NEEG4SPEED_SCIPY_OPENBLAS")?;
+    let npp = std::env::var_os("NEEG4SPEED_NUMPY_OPENBLAS")?;
     unsafe {
         let scipy = Library::new(sp).ok()?;
         let numpy = Library::new(npp).ok()?;

@@ -1,6 +1,6 @@
 //! Minimal column-oriented table + Parquet writer shared by the research feature families.
 //!
-//! Every table carries `eeg4ai.units` (JSON: column -> unit) and `eeg4ai.description` key-value
+//! Every table carries `neeg4speed.units` (JSON: column -> unit) and `neeg4speed.description` key-value
 //! metadata so the files are self-describing. NaN floats are written as nulls only where a column
 //! is declared nullable (`F64N`), otherwise kept as NaN.
 
@@ -93,8 +93,8 @@ impl Table {
         }
         let batch = RecordBatch::try_new(Arc::new(Schema::new(fields)), arrays)?;
         let mut kv = vec![
-            parquet::format::KeyValue::new("eeg4ai.units".to_string(), serde_json::Value::Object(units).to_string()),
-            parquet::format::KeyValue::new("eeg4ai.description".to_string(), self.description.clone()),
+            parquet::format::KeyValue::new("neeg4speed.units".to_string(), serde_json::Value::Object(units).to_string()),
+            parquet::format::KeyValue::new("neeg4speed.description".to_string(), self.description.clone()),
         ];
         for (k, v) in extra_meta {
             kv.push(parquet::format::KeyValue::new(k.clone(), v.clone()));

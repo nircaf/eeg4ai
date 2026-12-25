@@ -1,6 +1,6 @@
 # Third-party notices
 
-eeg4ai re-implements, in Rust, numerical behaviour of the open-source Python projects below so that
+nEEG4speed re-implements, in Rust, numerical behaviour of the open-source Python projects below so that
 its results match theirs. It also bundles a few data files (model weights, a montage) exported from
 them. Their licences are permissive, and their copyright notices are kept here as they require.
 No source file of these projects is copied verbatim into this repository except where a module says so.

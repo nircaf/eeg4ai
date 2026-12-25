@@ -19,7 +19,7 @@
      "HEP (R-peaks + averaging)": 1.2681614989999161
     }
    },
-   "eeg4ai": {
+   "neeg4speed": {
     "wall_s": 6.539784293000025,
     "cpu_s": 20.417261,
     "peak_mib": 691.16796875,
@@ -30,7 +30,7 @@
      "HEP (R-peaks + averaging)": 0.193021666
     }
    },
-   "eeg4ai_exact": {
+   "neeg4speed_exact": {
     "wall_s": 7.948615017999941,
     "cpu_s": 26.388431,
     "peak_mib": 679.8984375,
@@ -41,7 +41,7 @@
      "HEP (R-peaks + averaging)": 0.180558988
     }
    },
-   "eeg4ai_1thread": {
+   "neeg4speed_1thread": {
     "wall_s": 16.381761493,
     "cpu_s": 16.235068,
     "peak_mib": 526.34375,
@@ -66,7 +66,7 @@
      "HEP (R-peaks + averaging)": 1.464282287999822
     }
    },
-   "eeg4ai": {
+   "neeg4speed": {
     "wall_s": 9.409992755999838,
     "cpu_s": 29.115721,
     "peak_mib": 1259.3046875,
@@ -77,7 +77,7 @@
      "HEP (R-peaks + averaging)": 0.214177371
     }
    },
-   "eeg4ai_exact": {
+   "neeg4speed_exact": {
     "wall_s": 11.646501722000039,
     "cpu_s": 37.978439,
     "peak_mib": 1312.24609375,
@@ -88,7 +88,7 @@
      "HEP (R-peaks + averaging)": 0.207190052
     }
    },
-   "eeg4ai_1thread": {
+   "neeg4speed_1thread": {
     "wall_s": 19.70108568799992,
     "cpu_s": 19.563357,
     "peak_mib": 970.85546875,
@@ -113,7 +113,7 @@
      "HEP (R-peaks + averaging)": 1.205652975999783
     }
    },
-   "eeg4ai": {
+   "neeg4speed": {
     "wall_s": 11.1341334990002,
     "cpu_s": 35.17005,
     "peak_mib": 2361.41796875,
@@ -124,7 +124,7 @@
      "HEP (R-peaks + averaging)": 0.181538715
     }
    },
-   "eeg4ai_exact": {
+   "neeg4speed_exact": {
     "wall_s": 17.311385684000015,
     "cpu_s": 60.090655,
     "peak_mib": 2398.9453125,
@@ -135,7 +135,7 @@
      "HEP (R-peaks + averaging)": 0.181234527
     }
    },
-   "eeg4ai_1thread": {
+   "neeg4speed_1thread": {
     "wall_s": 25.81485796700008,
     "cpu_s": 25.442538,
     "peak_mib": 1876.72265625,
@@ -160,7 +160,7 @@
      "HEP (R-peaks + averaging)": 0.7409926850000375
     }
    },
-   "eeg4ai": {
+   "neeg4speed": {
     "wall_s": 14.868315347999896,
     "cpu_s": 46.299765,
     "peak_mib": 4133.03515625,
@@ -171,7 +171,7 @@
      "HEP (R-peaks + averaging)": 0.152996149
     }
    },
-   "eeg4ai_exact": {
+   "neeg4speed_exact": {
     "wall_s": 24.246908116999975,
     "cpu_s": 84.13903499999999,
     "peak_mib": 3967.34375,
@@ -182,7 +182,7 @@
      "HEP (R-peaks + averaging)": 0.139181612
     }
    },
-   "eeg4ai_1thread": {
+   "neeg4speed_1thread": {
     "wall_s": 32.462910069000145,
     "cpu_s": 32.215972,
     "peak_mib": 3032.30078125,
@@ -209,7 +209,7 @@
      "HEP (R-peaks + averaging)": 0.8598705780000273
     }
    },
-   "eeg4ai": {
+   "neeg4speed": {
     "wall_s": 3.9539029699999446,
     "cpu_s": 11.64226,
     "peak_mib": 911.19921875,
@@ -234,7 +234,7 @@
      "HEP (R-peaks + averaging)": 1.0572661000001062
     }
    },
-   "eeg4ai": {
+   "neeg4speed": {
     "wall_s": 5.7911428479997085,
     "cpu_s": 16.758432,
     "peak_mib": 1033.15234375,
@@ -259,7 +259,7 @@
      "HEP (R-peaks + averaging)": 1.2880889399998523
     }
    },
-   "eeg4ai": {
+   "neeg4speed": {
     "wall_s": 8.759785065000415,
     "cpu_s": 27.066256,
     "peak_mib": 1264.60546875,
@@ -274,7 +274,7 @@
  },
  "threads": {
   "1": {
-   "eeg4ai": {
+   "neeg4speed": {
     "wall_s": 22.8948129219998,
     "cpu_s": 22.821757,
     "peak_mib": 1862.98046875,
@@ -285,7 +285,7 @@
      "HEP (R-peaks + averaging)": 0.211263526
     }
    },
-   "eeg4ai_exact": {
+   "neeg4speed_exact": {
     "wall_s": 36.34149939600002,
     "cpu_s": 36.273834,
     "peak_mib": 2266.7421875,
@@ -298,7 +298,7 @@
    }
   },
   "2": {
-   "eeg4ai": {
+   "neeg4speed": {
     "wall_s": 14.179504840999925,
     "cpu_s": 25.313606,
     "peak_mib": 2003.98828125,
@@ -309,7 +309,7 @@
      "HEP (R-peaks + averaging)": 0.183504915
     }
    },
-   "eeg4ai_exact": {
+   "neeg4speed_exact": {
     "wall_s": 23.773562339000364,
     "cpu_s": 44.382701,
     "peak_mib": 2270.10546875,
@@ -322,7 +322,7 @@
    }
   },
   "3": {
-   "eeg4ai": {
+   "neeg4speed": {
     "wall_s": 11.881174571999964,
     "cpu_s": 30.427011999999998,
     "peak_mib": 2206.4765625,
@@ -333,7 +333,7 @@
      "HEP (R-peaks + averaging)": 0.183034202
     }
    },
-   "eeg4ai_exact": {
+   "neeg4speed_exact": {
     "wall_s": 18.964927572000306,
     "cpu_s": 52.248968000000005,
     "peak_mib": 2316.80078125,
@@ -346,7 +346,7 @@
    }
   },
   "4": {
-   "eeg4ai": {
+   "neeg4speed": {
     "wall_s": 10.546758543000124,
     "cpu_s": 32.73219,
     "peak_mib": 2344.61328125,
@@ -357,7 +357,7 @@
      "HEP (R-peaks + averaging)": 0.165670915
     }
    },
-   "eeg4ai_exact": {
+   "neeg4speed_exact": {
     "wall_s": 15.414039114999923,
     "cpu_s": 52.904999,
     "peak_mib": 2428.66015625,

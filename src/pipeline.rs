@@ -86,7 +86,7 @@ pub fn value_counts_repr(x: &[String]) -> String {
 /// EDF read + `detect_line_frequency` + notch + band-pass + resample(256) + rename_channels.
 pub fn load_and_preprocess(path: &Path) -> Result<Raw> {
     let t = Instant::now();
-    let prof = std::env::var_os("EEG4AI_PROFILE").is_some();
+    let prof = std::env::var_os("NEEG4SPEED_PROFILE").is_some();
     let lap = |what: &str| if prof { eprintln!("[profile] {what}: {:.2}s {}", t.elapsed().as_secs_f64(), crate::logging::mem_status()) };
     let mut raw = crate::formats::read_raw(path)?;
     lap("read");
@@ -116,7 +116,7 @@ pub fn set_exact(on: bool) {
 /// filters only reach ~7 s; the two FFT resamples are global, and their influence from data this far
 /// away is below 1e-6 of the signal (see VALIDATION.md, "Segment-local processing").
 fn defer_pad_s() -> f64 {
-    std::env::var("EEG4AI_DEFER_PAD").ok().and_then(|v| v.parse().ok()).unwrap_or(300.0)
+    std::env::var("NEEG4SPEED_DEFER_PAD").ok().and_then(|v| v.parse().ok()).unwrap_or(300.0)
 }
 
 /// EEG channels that staging does not use: kept unfiltered at the native rate and processed only
@@ -211,7 +211,7 @@ impl Deferred {
 /// candidate or nothing to defer.
 fn load_and_preprocess_split(path: &Path) -> Result<(Raw, Option<Deferred>)> {
     let t = Instant::now();
-    let prof = std::env::var_os("EEG4AI_PROFILE").is_some();
+    let prof = std::env::var_os("NEEG4SPEED_PROFILE").is_some();
     let lap = |what: &str| if prof { eprintln!("[profile] {what}: {:.2}s {}", t.elapsed().as_secs_f64(), crate::logging::mem_status()) };
     if EXACT.load(std::sync::atomic::Ordering::Relaxed) {
         return Ok((load_and_preprocess(path)?, None));
@@ -670,7 +670,7 @@ fn process_file(ctx: &Ctx, pid: &str, file: &Path) -> Result<FileOutcome> {
     crate::logging::stage_time("sleep staging", tp.elapsed().as_secs_f64());
     let staging_outcome = std::mem::replace(&mut st.outcome, empty_outcome());
     ctx.log.debug(&format!("[{stage}] [patient={pid}] timing: yasa staging {:.2}s", tp.elapsed().as_secs_f64()));
-    if std::env::var_os("EEG4AI_PROFILE").is_some() { eprintln!("[profile] staging {:.2}s {}", tp.elapsed().as_secs_f64(), crate::logging::mem_status()); }
+    if std::env::var_os("NEEG4SPEED_PROFILE").is_some() { eprintln!("[profile] staging {:.2}s {}", tp.elapsed().as_secs_f64(), crate::logging::mem_status()); }
     ctx.log.debug(&format!("[{stage}] EOG channel: {}", st.eog_name.clone().unwrap_or("None".into())));
     ctx.log.debug(&format!("[{stage}] EMG channel: {}", st.emg_name.clone().unwrap_or("None".into())));
     for c in &st.candidates {
@@ -770,7 +770,7 @@ fn process_file(ctx: &Ctx, pid: &str, file: &Path) -> Result<FileOutcome> {
         crate::logging::stage_time("cleaning (PyPREP + AutoReject)", tp.elapsed().as_secs_f64());
         let cleaned = cleaned?;
         ctx.log.debug(&format!("[{stage}] [patient={pid}] timing: clean_mne_raw {:.2}s", tp.elapsed().as_secs_f64()));
-        if std::env::var_os("EEG4AI_PROFILE").is_some() { eprintln!("[profile] cleaning {:.2}s {}", tp.elapsed().as_secs_f64(), crate::logging::mem_status()); }
+        if std::env::var_os("NEEG4SPEED_PROFILE").is_some() { eprintln!("[profile] cleaning {:.2}s {}", tp.elapsed().as_secs_f64(), crate::logging::mem_status()); }
         match &cleaned {
             Some(c) => {
                 let cd = c.last_time();
@@ -790,12 +790,12 @@ fn process_file(ctx: &Ctx, pid: &str, file: &Path) -> Result<FileOutcome> {
         let mut written = None;
         if let Some(c) = &cleaned {
             let meta = vec![
-                ("eeg4ai.patient_id".to_string(), pid.to_string()),
-                ("eeg4ai.stage".to_string(), stage.to_string()),
-                ("eeg4ai.source_file".to_string(), file.to_string_lossy().to_string()),
-                ("eeg4ai.staging_electrode".to_string(), sel.electrode.clone()),
-                ("eeg4ai.segment_start_s".to_string(), format!("{start:?}")),
-                ("eeg4ai.segment_end_s".to_string(), format!("{end:?}")),
+                ("neeg4speed.patient_id".to_string(), pid.to_string()),
+                ("neeg4speed.stage".to_string(), stage.to_string()),
+                ("neeg4speed.source_file".to_string(), file.to_string_lossy().to_string()),
+                ("neeg4speed.staging_electrode".to_string(), sel.electrode.clone()),
+                ("neeg4speed.segment_start_s".to_string(), format!("{start:?}")),
+                ("neeg4speed.segment_end_s".to_string(), format!("{end:?}")),
             ];
             output::write_segment(&path, c, &meta)?;
             ctx.ls(&format!("Saved cleaned MNE raw to {}", path.display()), Some(pid), fp, "INFO");
@@ -924,10 +924,10 @@ fn process_patient(ctx: &Ctx, pid: &str, files: &[PathBuf]) {
                     segments.push(Segment {
                         raw: Some(r),
                         path: Some(p.clone()),
-                        source: g("eeg4ai.source_file"),
-                        electrode: g("eeg4ai.staging_electrode"),
-                        start: g("eeg4ai.segment_start_s").parse().unwrap_or(f64::NAN),
-                        end: g("eeg4ai.segment_end_s").parse().unwrap_or(f64::NAN),
+                        source: g("neeg4speed.source_file"),
+                        electrode: g("neeg4speed.staging_electrode"),
+                        start: g("neeg4speed.segment_start_s").parse().unwrap_or(f64::NAN),
+                        end: g("neeg4speed.segment_end_s").parse().unwrap_or(f64::NAN),
                         staging: None,
                         clean_report: None,
                     });

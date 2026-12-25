@@ -14,7 +14,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo test --release --lib
-      - run: cargo build --release --bin eeg4ai
+      - run: cargo build --release --bin neeg4speed
       - name: smoke test (text input -> tables, figures, manifest)
         shell: bash
         run: |
@@ -31,7 +31,7 @@ jobs:
                   row.append(800*math.exp(-((s % 0.85) - 0.1)**2 / 0.0002))
                   f.write(",".join(f"{v:.4f}" for v in row) + "\n")
           PY
-          ./target/release/eeg4ai inspect demo.csv
-          ./target/release/eeg4ai recordings demo.csv -o ci_out --csv -q
+          ./target/release/neeg4speed inspect demo.csv
+          ./target/release/neeg4speed recordings demo.csv -o ci_out --csv -q
           test -f ci_out/manifest.json
           ls ci_out/figures/*/recordings/*.svg

@@ -1,11 +1,13 @@
-# eeg4ai for AI agents
+# nEEG4speed for AI agents
 
-This file tells an AI agent (or a script) how to use `eeg4ai` to analyse EEG recordings, and how to
+nEEG4speed means **n**ative **EEG** **for** **speed**. The command is `neeg4speed`.
+
+This file tells an AI agent (or a script) how to use `neeg4speed` to analyse EEG recordings, and how to
 work on this repository. Humans: see [README.md](README.md).
 
 ## What the tool does, in one paragraph
 
-`eeg4ai` is a single self-contained binary. You give it EEG recordings (EDF/BDF, BrainVision, or
+`neeg4speed` is a single self-contained binary. You give it EEG recordings (EDF/BDF, BrainVision, or
 CSV/TSV/TXT). It cleans them: line-noise notch, band-pass, bad-channel detection and interpolation
 (PyPREP), and epoch rejection (AutoReject). It stages sleep (YASA models compiled in), and it detects
 R-peaks when an ECG channel exists. It then computes features: band power, spectral entropy, Hjorth
@@ -18,8 +20,8 @@ with `--exact`. Use `--exact` when a result must be reproduced bit for bit again
 ## Install
 
 ```bash
-cargo install --git https://github.com/nircaf/eeg4ai      # → ~/.cargo/bin/eeg4ai
-# or: git clone … && cargo build --release && ./target/release/eeg4ai
+cargo install --git https://github.com/nircaf/nEEG4speed      # → ~/.cargo/bin/neeg4speed
+# or: git clone … && cargo build --release && ./target/release/neeg4speed
 ```
 
 No Python, no model downloads, no network access at run time.
@@ -28,17 +30,17 @@ No Python, no model downloads, no network access at run time.
 
 | the user wants … | run |
 |---|---|
-| to know what is in some files | `eeg4ai inspect <files/dirs> [--json]` |
-| cleaned EEG + one feature row per recording (any recording, awake or asleep) | `eeg4ai recordings <files/dirs> -o OUT --csv` |
-| sleep-stage-specific analysis, HEP, HRV, brain–heart coupling (needs ECG for HEP/HRV) | `eeg4ai run <files/dirs> -o OUT --stage N3,R,W,light_sleep --csv` |
+| to know what is in some files | `neeg4speed inspect <files/dirs> [--json]` |
+| cleaned EEG + one feature row per recording (any recording, awake or asleep) | `neeg4speed recordings <files/dirs> -o OUT --csv` |
+| sleep-stage-specific analysis, HEP, HRV, brain–heart coupling (needs ECG for HEP/HRV) | `neeg4speed run <files/dirs> -o OUT --stage N3,R,W,light_sleep --csv` |
 | a preview of what `run` would do | add `--dry-run` |
-| one table across all runs / patients | `eeg4ai cohort -o OUT` |
-| to change HEP windows / baseline and recompute quickly | `eeg4ai features -o OUT --hep-windows 200-400,400-600 --hep-baseline=-200:-50` |
-| a file in another format | `eeg4ai convert in.edf out.csv` (or `.vhdr`, `.parquet`) |
-| figures or the dashboard rebuilt | `eeg4ai figures -o OUT` · `eeg4ai dashboard -o OUT` |
+| one table across all runs / patients | `neeg4speed cohort -o OUT` |
+| to change HEP windows / baseline and recompute quickly | `neeg4speed features -o OUT --hep-windows 200-400,400-600 --hep-baseline=-200:-50` |
+| a file in another format | `neeg4speed convert in.edf out.csv` (or `.vhdr`, `.parquet`) |
+| figures or the dashboard rebuilt | `neeg4speed figures -o OUT` · `neeg4speed dashboard -o OUT` |
 
 Global flags: `--csv` (CSV next to every Parquet), `--threads N`, `--sfreq HZ` and `--unit uV|mV|V|nV`
-(text inputs only), `-q` (quiet). `eeg4ai <command> --help` documents everything.
+(text inputs only), `-q` (quiet). `neeg4speed <command> --help` documents everything.
 
 Stage names: `W`, `N3`, `R` and `light_sleep` (N1 + N2). `run` keeps the longest continuous
 streak of the requested stage per patient (at least 10 min by default, `--n1-duration-min`).
@@ -74,8 +76,8 @@ first dot, unless the name contains a `dddd-ddd` or `sub-I…` ID.
 | `figure` | `figures/<project>/<stage>/<pid>_{hep,hypnogram,bandpower}.svg`, `figures/<project>/recordings/<name>_psd.svg` | – |
 | `run_summary` | `results/<project>_<stage>/summary.parquet`, `run_status.json` | patient: status, failure reason, timings |
 
-Units are stored in each Parquet file's metadata (`eeg4ai.units`, JSON column → unit), and the table
-purpose is in `eeg4ai.description`. Column prefixes in research tables: `hep_` (CFAR-cleaned HEP),
+Units are stored in each Parquet file's metadata (`neeg4speed.units`, JSON column → unit), and the table
+purpose is in `neeg4speed.description`. Column prefixes in research tables: `hep_` (CFAR-cleaned HEP),
 `hepraw_` (uncleaned), `hepica_`, `cfar_`, `sleep_`, `eeg_`, `HRV_`, `bhc_`, `qc_`, `ica_`.
 [RESEARCH_FEATURES.md](RESEARCH_FEATURES.md) defines every column.
 
@@ -83,7 +85,7 @@ purpose is in `eeg4ai.description`. Column prefixes in research tables: `hep_` (
 import json, pandas as pd, pyarrow.parquet as pq
 m = json.load(open("OUT/manifest.json"))
 t = pd.read_parquet("OUT/" + m["start_here"]["research_tables"][0])
-units = json.loads(pq.read_metadata("OUT/" + m["start_here"]["research_tables"][0]).metadata[b"eeg4ai.units"])
+units = json.loads(pq.read_metadata("OUT/" + m["start_here"]["research_tables"][0]).metadata[b"neeg4speed.units"])
 ```
 
 ## Reporting results correctly
@@ -95,7 +97,7 @@ units = json.loads(pq.read_metadata("OUT/" + m["start_here"]["research_tables"][
 
 ## Working on this repository
 
-- `cargo test --release --lib` must pass. `cargo build --release` gives `target/release/eeg4ai`.
+- `cargo test --release --lib` must pass. `cargo build --release` gives `target/release/neeg4speed`.
 - Numerical code is a port of the Python reference and must stay bit-for-bit compatible. Do not "simplify" the order of floating-point operations, summation order or FFT plans. The `src/bin/*_check.rs` tools and `validation/` scripts compare against Python dumps ([VALIDATION.md](VALIDATION.md)).
 - New output tables go through `output::Table` or `features::research_table::Table`, so they get units, descriptions, the CSV mirror and manifest entries automatically.
 - Commit no data. Test recordings come from `validation/make_synthetic_edf.py`.

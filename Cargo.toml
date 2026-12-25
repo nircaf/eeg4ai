@@ -1,16 +1,16 @@
 [package]
-name = "eeg4ai"
+name = "neeg4speed"
 version = "0.1.0"
 edition = "2021"
 license = "MIT OR Apache-2.0"
-repository = "https://github.com/nircaf/eeg4ai"
+repository = "https://github.com/nircaf/nEEG4speed"
 readme = "README.md"
 keywords = ["eeg", "neuroscience", "sleep", "signal-processing", "parquet"]
 categories = ["science", "command-line-utilities"]
-description = "Fast, Python-exact EEG cleaning and analysis: EDF / BrainVision / text in, Parquet + CSV + figures + dashboard out"
+description = "nEEG4speed, native EEG for speed: fast, Python-exact EEG cleaning and analysis: EDF / BrainVision / text in, Parquet + CSV + figures + dashboard out"
 
 [[bin]]
-name = "eeg4ai"
+name = "neeg4speed"
 path = "src/main.rs"
 
 [dependencies]

@@ -1,7 +1,7 @@
 # Research feature tables (`src/features/`)
 
 Four feature families computed from the pipeline products, each a pure function plus a Parquet
-writer. Every file carries `eeg4ai.units` (JSON column -> unit) and `eeg4ai.description` in its
+writer. Every file carries `neeg4speed.units` (JSON column -> unit) and `neeg4speed.description` in its
 key-value metadata (`pyarrow.parquet.read_metadata(path).metadata`).
 
 | Family | Input | API | Tables |
@@ -19,7 +19,7 @@ All tables start with `project, stage, patient_id`.
 
 ## How the pipeline writes them (`src/research.rs`)
 
-`eeg4ai run` writes every family per patient as it finishes (pass `--skip-features` to turn
+`neeg4speed run` writes every family per patient as it finishes (pass `--skip-features` to turn
 this off) and keeps one row of scalar summaries per patient in
 `results/<project>_<stage>/research_rows.json`. From that it rewrites
 `results/<project>_<stage>/research_table.parquet` and `.csv` after every patient: one row per

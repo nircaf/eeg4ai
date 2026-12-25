@@ -2,9 +2,9 @@
 //! `validation/dump_clean_intermediates.py`.
 //!
 //! Usage: clean_check DUMP_DIR [--seed N] [--json OUT.json]
-use eeg4ai::clean::{self, CleanOptions, CleanReport};
-use eeg4ai::npy;
-use eeg4ai::raw::{ChType, Raw};
+use neeg4speed::clean::{self, CleanOptions, CleanReport};
+use neeg4speed::npy;
+use neeg4speed::raw::{ChType, Raw};
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -101,8 +101,8 @@ fn main() -> anyhow::Result<()> {
     let args: Vec<String> = std::env::args().collect();
     if args.len() == 3 && args[1] == "--np-exp-test" {
         // rows: [x, np.exp(x)] -> number of mismatches of blas::np_exp
-        let rows = eeg4ai::npy::read_2d(Path::new(&args[2]))?;
-        let bad = rows[0].iter().zip(&rows[1]).filter(|(x, y)| eeg4ai::clean::blas::np_exp(**x).to_bits() != y.to_bits()).count();
+        let rows = neeg4speed::npy::read_2d(Path::new(&args[2]))?;
+        let bad = rows[0].iter().zip(&rows[1]).filter(|(x, y)| neeg4speed::clean::blas::np_exp(**x).to_bits() != y.to_bits()).count();
         println!("np_exp mismatches: {bad} / {}", rows[0].len());
         return Ok(());
     }
@@ -297,7 +297,7 @@ fn main() -> anyhow::Result<()> {
                 "bad_epochs_py": pbe.iter().filter(|b| **b).count(),
                 "bad_epochs_rs": rep.ar.bad_epochs.iter().filter(|b| **b).count(),
                 "bad_epochs_n_differing": n_diff_epochs,
-                "exact_lapack_backend": eeg4ai::clean::blas::exact().is_some(), "bo_traces_identical": bo_same, "bo_max_rel_diff": bo_max_rel, "bo_first_diff_index": bo_first_diff,
+                "exact_lapack_backend": neeg4speed::clean::blas::exact().is_some(), "bo_traces_identical": bo_same, "bo_max_rel_diff": bo_max_rel, "bo_first_diff_index": bo_first_diff,
             }),
         );
     }

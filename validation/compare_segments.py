@@ -14,12 +14,12 @@ for pk in sorted(glob.glob(f"{pdir}/*.pkl")):
         print(f"{name}: MISSING rust file {rp}"); ok = False; continue
     t = pq.read_table(rp)
     md = {k.decode(): v.decode() for k, v in (pq.read_metadata(rp).metadata or {}).items()}
-    names = json.loads(md["eeg4ai.ch_names"]); types = json.loads(md["eeg4ai.ch_types"])
+    names = json.loads(md["neeg4speed.ch_names"]); types = json.loads(md["neeg4speed.ch_types"])
     R = np.array([t.column(i).to_numpy() for i in range(t.num_columns)])
     P = raw.get_data()
     same_names = names == raw.ch_names
     same_types = types == raw.get_channel_types()
-    same_sf = float(md["eeg4ai.sfreq"]) == raw.info["sfreq"]
+    same_sf = float(md["neeg4speed.sfreq"]) == raw.info["sfreq"]
     shape = R.shape == P.shape
     rel = float(np.max(np.abs(R - P)) / np.max(np.abs(P))) if shape else np.inf
     per_ch = np.max(np.abs(R - P), axis=1) / np.max(np.abs(P), axis=1) if shape else []

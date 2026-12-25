@@ -4,13 +4,13 @@ Usage: python run_python_reference.py --edf-root DIR --stage N3 --workdir WD [--
 
 Runs HEP_parquet_generation.process_patients_n1_stage_hep (YASA staging + edf_cleaning.clean_mne_raw)
 then the 6_hep_group_comparison per-patient HEP worker on the produced pickles. Intermediates are
-saved as .npy/.json in DUMPDIR so the Rust port (`eeg4ai --dump`) can be compared stage by stage.
+saved as .npy/.json in DUMPDIR so the Rust port (`neeg4speed --dump`) can be compared stage by stage.
 """
 import argparse, os, sys, json, time, pickle, glob, importlib.util, types
 import numpy as np
 
-# the Python reference code base (HEP_parquet_generation.py, edf_cleaning.py, ...): $EEG4AI_PY_REFERENCE
-REPO = os.path.abspath(os.environ.get('EEG4AI_PY_REFERENCE') or os.path.join(os.path.dirname(__file__), '..', '..'))
+# the Python reference code base (HEP_parquet_generation.py, edf_cleaning.py, ...): $NEEG4SPEED_PY_REFERENCE
+REPO = os.path.abspath(os.environ.get('NEEG4SPEED_PY_REFERENCE') or os.path.join(os.path.dirname(__file__), '..', '..'))
 sys.path.insert(0, REPO)
 
 

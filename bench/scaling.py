@@ -1,15 +1,15 @@
-"""Scaling benchmark: how eeg4ai and the Python reference grow with recording length, channel count and
+"""Scaling benchmark: how nEEG4speed and the Python reference grow with recording length, channel count and
 threads, and where the time goes, stage by stage.
 
 usage:
-    EEG4AI_PY_REFERENCE=/path/to/python/pipeline \\
-    python bench/scaling.py --work /tmp/scaling [--bin target/release/eeg4ai] [--repeats 3]
+    NEEG4SPEED_PY_REFERENCE=/path/to/python/pipeline \\
+    python bench/scaling.py --work /tmp/scaling [--bin target/release/neeg4speed] [--repeats 3]
 
 Generates its own deterministic recordings (validation/make_synthetic_edf.py, stage W):
     length sweep   1, 2, 4 and 6 h, 19 EEG channels, 512 Hz
     channel sweep  6, 12 and 19 EEG channels, 2 h, 512 Hz
-    thread sweep   eeg4ai with 1, 2, 3 and 4 threads on the 4 h recording
-Every Python and eeg4ai run records per-stage times (read + filter + resample, sleep staging, cleaning,
+    thread sweep   nEEG4speed with 1, 2, 3 and 4 threads on the 4 h recording
+Every Python and nEEG4speed run records per-stage times (read + filter + resample, sleep staging, cleaning,
 HEP). Writes WORK/scaling.json, read by bench/plot_scaling.py.
 """
 import argparse, json, os, shutil, subprocess, sys, time
@@ -36,7 +36,7 @@ def make(work, name, minutes, n_eeg):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--bin", default=str(HERE.parent / "target" / "release" / "eeg4ai"))
+    ap.add_argument("--bin", default=str(HERE.parent / "target" / "release" / "neeg4speed"))
     ap.add_argument("--work", required=True)
     ap.add_argument("--repeats", type=int, default=3)
     ap.add_argument("--python-repeats", type=int, default=1)
@@ -44,7 +44,7 @@ def main():
     work = Path(a.work).resolve()
     work.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ)
-    renv = {**os.environ, "EEG4AI_STAGE_TIMES": "1"}
+    renv = {**os.environ, "NEEG4SPEED_STAGE_TIMES": "1"}
     out = work / "scaling.json"
     res = json.loads(out.read_text()) if out.exists() else {}
     res.setdefault("machine", {"cpu": cpu_name(), "cores": os.cpu_count()})
@@ -74,21 +74,21 @@ def main():
         shutil.rmtree(w, ignore_errors=True)
 
     full = {"python": lambda d, w: repeat(a.python_repeats, lambda: py(d, w)),
-            "eeg4ai": lambda d, w: repeat(a.repeats, lambda: rs(d, w)),
-            "eeg4ai_exact": lambda d, w: repeat(a.repeats, lambda: rs(d, w, "--exact")),
-            "eeg4ai_1thread": lambda d, w: repeat(1, lambda: rs(d, w, "--threads", "1"))}
+            "neeg4speed": lambda d, w: repeat(a.repeats, lambda: rs(d, w)),
+            "neeg4speed_exact": lambda d, w: repeat(a.repeats, lambda: rs(d, w, "--exact")),
+            "neeg4speed_1thread": lambda d, w: repeat(1, lambda: rs(d, w, "--threads", "1"))}
     print("== length sweep (19 EEG, 512 Hz)", flush=True)
     for h in HOURS:
         point("hours", make(work, f"LEN{h}H", h * 60, 19), str(h), full)
     print("== channel sweep (2 h, 512 Hz)", flush=True)
     for c in CHANNELS:
         point("channels", make(work, f"CH{c}", 120, c), str(c),
-              {"python": full["python"], "eeg4ai": full["eeg4ai"]})
+              {"python": full["python"], "neeg4speed": full["neeg4speed"]})
     print("== thread sweep (4 h, 19 EEG)", flush=True)
     d = make(work, "LEN4H", 240, 19)
     for t in THREADS:
-        point("threads", d, str(t), {"eeg4ai": lambda d, w, t=t: repeat(a.repeats, lambda: rs(d, w, "--threads", str(t))),
-                                    "eeg4ai_exact": lambda d, w, t=t: repeat(a.repeats, lambda: rs(d, w, "--exact", "--threads", str(t)))})
+        point("threads", d, str(t), {"neeg4speed": lambda d, w, t=t: repeat(a.repeats, lambda: rs(d, w, "--threads", str(t))),
+                                    "neeg4speed_exact": lambda d, w, t=t: repeat(a.repeats, lambda: rs(d, w, "--exact", "--threads", str(t)))})
     print("wrote", out)
 
 

@@ -7,10 +7,10 @@
 //!
 //! Prints a JSON summary and exits non-zero on any mismatch of discrete outputs.
 
-use eeg4ai::features::brain_heart::{self, BhDebug, BANDS};
-use eeg4ai::features::network::{self, Graph};
-use eeg4ai::npy;
-use eeg4ai::output::read_segment;
+use neeg4speed::features::brain_heart::{self, BhDebug, BANDS};
+use neeg4speed::features::network::{self, Graph};
+use neeg4speed::npy;
+use neeg4speed::output::read_segment;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 use std::time::Instant;
@@ -258,7 +258,7 @@ fn check_bh(refdir: &Path, segs: &[PathBuf], pid: &str) -> bool {
     }
     println!(
         "{}",
-        json!({"mode": "bh", "pid": pid, "exact_lapack": eeg4ai::features::nk::exact_lapack_available(), "files": files, "tables": tables, "python_s": meta["python_s"],
+        json!({"mode": "bh", "pid": pid, "exact_lapack": neeg4speed::features::nk::exact_lapack_available(), "files": files, "tables": tables, "python_s": meta["python_s"],
                "rust_s": rust_s, "all_ok": all_ok})
     );
     all_ok

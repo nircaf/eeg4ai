@@ -1,6 +1,6 @@
 /target
 *.parquet.tmp
-eeg4ai_output/
+neeg4speed_output/
 __pycache__/
 *.pyc
 .DS_Store

@@ -4,7 +4,7 @@ fn main() {
         let x: Vec<f64> = (0..n).map(|i| ((i * 7919) % 1000) as f64 / 1000.0).collect();
         let reps = (50_000_000 / n).max(2);
         let t = Instant::now();
-        for _ in 0..reps { let y = eeg4ai::yasa::pocketfft::rfft(&x, n).unwrap(); std::hint::black_box(y); }
+        for _ in 0..reps { let y = neeg4speed::yasa::pocketfft::rfft(&x, n).unwrap(); std::hint::black_box(y); }
         let tp = t.elapsed().as_secs_f64() / reps as f64;
         let mut pl = realfft::RealFftPlanner::<f64>::new(); let r = pl.plan_fft_forward(n);
         let t = Instant::now();

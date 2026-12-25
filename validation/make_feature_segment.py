@@ -48,9 +48,9 @@ def main():
     pickle.dump(raw, open(a.out + '.pkl', 'wb'))
     d = raw.get_data()
     tbl = pa.table({nm: d[i] for i, nm in enumerate(raw.ch_names)})
-    tbl = tbl.replace_schema_metadata({b'eeg4ai.sfreq': repr(float(sf)).encode(),
-                                       b'eeg4ai.ch_types': json.dumps(raw.get_channel_types()).encode(),
-                                       b'eeg4ai.ch_names': json.dumps(raw.ch_names).encode()})
+    tbl = tbl.replace_schema_metadata({b'neeg4speed.sfreq': repr(float(sf)).encode(),
+                                       b'neeg4speed.ch_types': json.dumps(raw.get_channel_types()).encode(),
+                                       b'neeg4speed.ch_names': json.dumps(raw.ch_names).encode()})
     pq.write_table(tbl, a.out + '.parquet')
     print('wrote', a.out, d.shape)
 

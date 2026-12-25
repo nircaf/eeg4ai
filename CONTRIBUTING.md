@@ -1,13 +1,13 @@
-# Contributing to eeg4ai
+# Contributing to nEEG4speed
 
 Thank you for helping. Bug reports, questions, new readers, features and validation on real data are all welcome.
 
 ## Reporting a problem or asking for help
 
-Open an issue at <https://github.com/nircaf/eeg4ai/issues>. Please include:
-- the `eeg4ai --version` output and your operating system;
+Open an issue at <https://github.com/nircaf/nEEG4speed/issues>. Please include:
+- the `neeg4speed --version` output and your operating system;
 - the command you ran and its log (`--log-level debug` helps);
-- if you can share it, a small recording that shows the problem (or `eeg4ai inspect FILE --json` output if you can't).
+- if you can share it, a small recording that shows the problem (or `neeg4speed inspect FILE --json` output if you can't).
 
 Never attach recordings that contain identifiable patient data.
 

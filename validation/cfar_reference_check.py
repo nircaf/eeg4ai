@@ -40,7 +40,7 @@ def cfa_power(eeg, ecg, peaks, sfreq):
 out, project, stage, pid = sys.argv[1:5]
 seg = glob.glob(f"{out}/segments/{project}/{stage}/{pid}_{stage}_*.parquet")[0]
 md = pq.read_metadata(seg).metadata
-types = json.loads(md[b"eeg4ai.ch_types"]); sf = float(md[b"eeg4ai.sfreq"])
+types = json.loads(md[b"neeg4speed.ch_types"]); sf = float(md[b"neeg4speed.sfreq"])
 df = pq.read_table(seg).to_pandas()
 hep = pd.read_parquet(f"{out}/hep/{project}/{stage}/{pid}.parquet")
 peaks = hep[hep.kind == "rpeak"]["sample"].to_numpy()
@@ -52,6 +52,6 @@ u = u * np.sign(u[np.argmax(np.abs(u))])
 ur = rust.pattern.to_numpy()
 print(f"{pid}: {len(eeg_names)} EEG, {len(peaks)} peaks | pattern |cos| = {abs(u @ ur):.15f}, max abs diff {np.max(np.abs(u - ur)):.2e}")
 clean = project_out(eeg, u)
-print(f"  variance removed: python {1 - clean.var(1).sum() / eeg.var(1).sum():.6f} rust {pq.read_metadata(f'{out}/features/cfar/{project}/{stage}/{pid}_cfar.parquet').metadata[b'eeg4ai.cfar_variance_removed'].decode()}")
+print(f"  variance removed: python {1 - clean.var(1).sum() / eeg.var(1).sum():.6f} rust {pq.read_metadata(f'{out}/features/cfar/{project}/{stage}/{pid}_cfar.parquet').metadata[b'neeg4speed.cfar_variance_removed'].decode()}")
 ok = abs(u @ ur) > 1 - 1e-9
 sys.exit(0 if ok else 1)

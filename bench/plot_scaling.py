@@ -21,9 +21,9 @@ STAGES = ["read + filter + resample", "sleep staging", "cleaning (PyPREP + AutoR
 
 def series(t):
     return {"python": ("Python reference", t["s2"], "-", "o"),
-            "eeg4ai": ("eeg4ai", t["s1"], "-", "o"),
-            "eeg4ai_exact": ("eeg4ai --exact", t["s1"], (0, (4, 2)), "s"),
-            "eeg4ai_1thread": ("eeg4ai, 1 thread", t["s3"], "-", "^")}
+            "neeg4speed": ("nEEG4speed", t["s1"], "-", "o"),
+            "neeg4speed_exact": ("nEEG4speed --exact", t["s1"], (0, (4, 2)), "s"),
+            "neeg4speed_1thread": ("nEEG4speed, 1 thread", t["s3"], "-", "^")}
 
 
 def xs(d):
@@ -47,7 +47,7 @@ def fig_scaling(res, mode):
     ax.legend(fontsize=9.5, loc="upper left")
 
     ax = axes[1]
-    for k in ("python", "eeg4ai", "eeg4ai_1thread"):
+    for k in ("python", "neeg4speed", "neeg4speed_1thread"):
         lbl, c, ls, mk = S[k]
         y = [H[h][k]["peak_mib"] / 1024 for h in hs if k in H[h]]
         ax.plot(x[:len(y)], y, color=c, ls=ls, marker=mk, lw=2, ms=7, label=lbl, mec=t["bg"], mew=1.5)
@@ -59,11 +59,11 @@ def fig_scaling(res, mode):
 
     ax = axes[2]
     w = 0.38
-    sp = [H[h]["python"]["wall_s"] / H[h]["eeg4ai"]["wall_s"] for h in hs]
-    se = [H[h]["python"]["wall_s"] / H[h]["eeg4ai_exact"]["wall_s"] for h in hs]
+    sp = [H[h]["python"]["wall_s"] / H[h]["neeg4speed"]["wall_s"] for h in hs]
+    se = [H[h]["python"]["wall_s"] / H[h]["neeg4speed_exact"]["wall_s"] for h in hs]
     i = np.arange(len(hs))
-    ax.bar(i - w / 2, sp, w * 0.94, color=t["s1"], label="eeg4ai")
-    ax.bar(i + w / 2, se, w * 0.94, color=t["faint"], label="eeg4ai --exact")
+    ax.bar(i - w / 2, sp, w * 0.94, color=t["s1"], label="nEEG4speed")
+    ax.bar(i + w / 2, se, w * 0.94, color=t["faint"], label="nEEG4speed --exact")
     for j in i:
         ax.text(j - w / 2, sp[j] + max(sp) * 0.015, f"{sp[j]:.1f}×", ha="center", va="bottom", fontsize=10, fontweight="bold", color=t["text"])
         ax.text(j + w / 2, se[j], f"{se[j]:.1f}×", ha="center", va="bottom", fontsize=9, color=t["text2"])
@@ -75,12 +75,12 @@ def fig_scaling(res, mode):
 
 
 def fig_stages(res, mode):
-    """Per-stage time, Python vs eeg4ai, on the longest recording (one bar pair per stage, like a per-query chart)."""
+    """Per-stage time, Python vs nEEG4speed, on the longest recording (one bar pair per stage, like a per-query chart)."""
     t = THEMES[mode]; style(t)
     H = res["hours"]; h = xs(H)[-1]
-    py, rs = H[h]["python"]["stage_times"], H[h]["eeg4ai"]["stage_times"]
+    py, rs = H[h]["python"]["stage_times"], H[h]["neeg4speed"]["stage_times"]
     other_py = H[h]["python"]["wall_s"] - sum(py.get(s, 0) for s in STAGES)
-    other_rs = H[h]["eeg4ai"]["wall_s"] - sum(rs.get(s, 0) for s in STAGES)
+    other_rs = H[h]["neeg4speed"]["wall_s"] - sum(rs.get(s, 0) for s in STAGES)
     names = STAGES + ["start-up, I/O and the rest"]
     pv = [py.get(s, 0) for s in STAGES] + [other_py]
     rv = [rs.get(s, 0) for s in STAGES] + [other_rs]
@@ -88,7 +88,7 @@ def fig_stages(res, mode):
     y = np.arange(len(names))[::-1]
     hgt = 0.36
     ax.barh(y + hgt / 2, pv, hgt * 0.92, color=t["s2"], label="Python reference")
-    ax.barh(y - hgt / 2, rv, hgt * 0.92, color=t["s1"], label="eeg4ai")
+    ax.barh(y - hgt / 2, rv, hgt * 0.92, color=t["s1"], label="nEEG4speed")
     for yi, p, r in zip(y, pv, rv):
         ax.text(p + max(pv) * 0.01, yi + hgt / 2, f"{p:.1f} s", va="center", fontsize=9.5, color=t["text2"])
         ax.text(r + max(pv) * 0.01, yi - hgt / 2, f"{r:.1f} s   {p / r:.1f}× faster" if r > 0 else "", va="center",
@@ -109,7 +109,7 @@ def fig_threads(res, mode):
     fig, axes = plt.subplots(1, 2, figsize=(12.5, 4.6), dpi=DPI)
     ax = axes[0]
     ax.plot(x, x, color=t["text2"], lw=1, ls=(0, (3, 3)), label="ideal (linear)")
-    for k in ("eeg4ai", "eeg4ai_exact"):
+    for k in ("neeg4speed", "neeg4speed_exact"):
         lbl, c, ls, mk = S[k]
         base = T[ts[0]][k]["wall_s"]
         y = [base / T[v][k]["wall_s"] for v in ts]
@@ -122,7 +122,7 @@ def fig_threads(res, mode):
 
     ax = axes[1]
     C = res["channels"]; cs = xs(C); cx = [int(v) for v in cs]
-    for k in ("python", "eeg4ai"):
+    for k in ("python", "neeg4speed"):
         lbl, c, ls, mk = S[k]
         y = [C[v][k]["wall_s"] for v in cs]
         ax.plot(cx, y, color=c, ls=ls, marker=mk, lw=2, ms=7, label=lbl, mec=t["bg"], mew=1.5)
@@ -139,28 +139,28 @@ def fig_threads(res, mode):
 def table(res):
     H, C, T = res["hours"], res["channels"], res["threads"]
     L = [f"Measured {res['date']} on {res['machine']['cpu']}, {res['machine']['cores']} cores. Synthetic PSG, stage W, "
-         f"eeg4ai median of {res['repeats']} runs.", "",
+         f"nEEG4speed median of {res['repeats']} runs.", "",
          "### Recording length (19 EEG channels, 512 Hz)", "",
-         "| length | Python | eeg4ai | faster | `--exact` | 1 thread | Python peak | eeg4ai peak | hours of EEG per minute (Python → eeg4ai) |",
+         "| length | Python | nEEG4speed | faster | `--exact` | 1 thread | Python peak | nEEG4speed peak | hours of EEG per minute (Python → nEEG4speed) |",
          "|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for h in xs(H):
-        r = H[h]; p, e = r["python"], r["eeg4ai"]
+        r = H[h]; p, e = r["python"], r["neeg4speed"]
         L.append(f"| {h} h | {p['wall_s']:.1f} s | {e['wall_s']:.1f} s | **{p['wall_s'] / e['wall_s']:.1f}×** | "
-                 f"{r['eeg4ai_exact']['wall_s']:.1f} s | {r['eeg4ai_1thread']['wall_s']:.1f} s | {p['peak_mib'] / 1024:.1f} GiB | "
+                 f"{r['neeg4speed_exact']['wall_s']:.1f} s | {r['neeg4speed_1thread']['wall_s']:.1f} s | {p['peak_mib'] / 1024:.1f} GiB | "
                  f"{e['peak_mib'] / 1024:.1f} GiB | {float(h) * 60 / p['wall_s']:.1f} → {float(h) * 60 / e['wall_s']:.1f} |")
     h = xs(H)[-1]
-    py, rs = H[h]["python"]["stage_times"], H[h]["eeg4ai"]["stage_times"]
-    L += ["", f"### Per stage ({h} h recording)", "", "| stage | Python | eeg4ai | faster |", "|---|---:|---:|---:|"]
+    py, rs = H[h]["python"]["stage_times"], H[h]["neeg4speed"]["stage_times"]
+    L += ["", f"### Per stage ({h} h recording)", "", "| stage | Python | nEEG4speed | faster |", "|---|---:|---:|---:|"]
     for s in STAGES:
         L.append(f"| {s} | {py.get(s, 0):.1f} s | {rs.get(s, 0):.2f} s | **{py.get(s, 0) / max(rs.get(s, 0), 1e-9):.1f}×** |")
-    L += ["", "### Channel count (2 h)", "", "| EEG channels | Python | eeg4ai | faster |", "|---:|---:|---:|---:|"]
+    L += ["", "### Channel count (2 h)", "", "| EEG channels | Python | nEEG4speed | faster |", "|---:|---:|---:|---:|"]
     for c in xs(C):
-        p, e = C[c]["python"]["wall_s"], C[c]["eeg4ai"]["wall_s"]
+        p, e = C[c]["python"]["wall_s"], C[c]["neeg4speed"]["wall_s"]
         L.append(f"| {c} | {p:.1f} s | {e:.1f} s | **{p / e:.1f}×** |")
-    L += ["", "### Threads (4 h recording)", "", "| threads | eeg4ai | speed-up | `--exact` | speed-up |", "|---:|---:|---:|---:|---:|"]
-    b, be = T[xs(T)[0]]["eeg4ai"]["wall_s"], T[xs(T)[0]]["eeg4ai_exact"]["wall_s"]
+    L += ["", "### Threads (4 h recording)", "", "| threads | nEEG4speed | speed-up | `--exact` | speed-up |", "|---:|---:|---:|---:|---:|"]
+    b, be = T[xs(T)[0]]["neeg4speed"]["wall_s"], T[xs(T)[0]]["neeg4speed_exact"]["wall_s"]
     for v in xs(T):
-        e, x = T[v]["eeg4ai"]["wall_s"], T[v]["eeg4ai_exact"]["wall_s"]
+        e, x = T[v]["neeg4speed"]["wall_s"], T[v]["neeg4speed_exact"]["wall_s"]
         L.append(f"| {v} | {e:.1f} s | {b / e:.2f}× | {x:.1f} s | {be / x:.2f}× |")
     return "\n".join(L) + "\n"
 

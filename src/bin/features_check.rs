@@ -11,9 +11,9 @@
 //!       (the Python pickle converted by pickle_to_segment_parquet.py) when present.
 use arrow::array::{Array, AsArray};
 use arrow::datatypes::{DataType, Float64Type, Int64Type, TimestampNanosecondType};
-use eeg4ai::features::recording::PyVal;
-use eeg4ai::features::{self, eeg_data_to_features, process_recording, read_edf_mne, RecordingOptions};
-use eeg4ai::{npy, output};
+use neeg4speed::features::recording::PyVal;
+use neeg4speed::features::{self, eeg_data_to_features, process_recording, read_edf_mne, RecordingOptions};
+use neeg4speed::{npy, output};
 use parquet::arrow::arrow_reader::ParquetRecordBatchReaderBuilder;
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -432,7 +432,7 @@ fn main() {
         Some("welch-dump") => {
             // debug: scipy.signal.welch(eeg_row, sf, nperseg=5*sf) of every EEG row -> DIR/welch.npy
             let (raw, _) = output::read_segment(Path::new(&a[2])).unwrap();
-            let picks = raw.picks_of(eeg4ai::raw::ChType::Eeg);
+            let picks = raw.picks_of(neeg4speed::raw::ChType::Eeg);
             let mut rows = Vec::new();
             for &i in &picks {
                 let (_, p) = features::eeg_features::scipy_welch(&raw.data[i], raw.sfreq, (5.0 * raw.sfreq) as usize);

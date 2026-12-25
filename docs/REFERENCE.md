@@ -1,6 +1,6 @@
-# eeg4ai reference (CLI, outputs, internals)
+# nEEG4speed reference (CLI, outputs, internals)
 
-eeg4ai command-line and output reference. eeg4ai takes EDF, BrainVision or text recordings (files or folders) and writes
+nEEG4speed command-line and output reference. nEEG4speed takes EDF, BrainVision or text recordings (files or folders) and writes
 Parquet (and CSV) tables, SVG figures, `manifest.json` and a self-contained HTML dashboard.
 
 The numerical reference is a research Python pipeline built on MNE, YASA, PyPREP, AutoReject and NeuroKit2;
@@ -25,44 +25,44 @@ The MNE, SciPy and NumPy primitives it uses are re-implemented in `src/dsp/`: FI
 ## Build
 
 ```bash
-cd eeg4ai
-cargo build --release          # binary: target/release/eeg4ai
+cd neeg4speed
+cargo build --release          # binary: target/release/neeg4speed
 ```
 
 ## Usage
 
 ```bash
 # one or more EDF files / directories (recursive). Project = folder after EDF_Format.
-eeg4ai run EDF_Format/MyStudy -o eeg4ai_output --stage light_sleep
-eeg4ai run a.edf b.edf -o out --stage N3,R,W,light_sleep --jobs 2
+neeg4speed run EDF_Format/MyStudy -o neeg4speed_output --stage light_sleep
+neeg4speed run a.edf b.edf -o out --stage N3,R,W,light_sleep --jobs 2
 
 # also compute the ICA variant of the HEP (slower: picard ICA per patient)
-eeg4ai run EDF_Format/MyStudy -o out --stage light_sleep --ica
+neeg4speed run EDF_Format/MyStudy -o out --stage light_sleep --ica
 
 # whole-recording cleaning + feature extraction (edf_cleaning.py): one row per file / 60-min chunk
-eeg4ai recordings EDF_Format/MyStudy -o out --jobs 4
+neeg4speed recordings EDF_Format/MyStudy -o out --jobs 4
 
 # rebuild the dashboard from existing results
-eeg4ai dashboard -o eeg4ai_output --refresh 60
+neeg4speed dashboard -o neeg4speed_output --refresh 60
 
 # what would a run do? (process / skip / HEP-only per patient), nothing is written
-eeg4ai run EDF_Format/MyStudy -o out --stage light_sleep,N3 --dry-run
+neeg4speed run EDF_Format/MyStudy -o out --stage light_sleep,N3 --dry-run
 
 # EDF overview before a run: duration, Hz, EEG/ECG/EOG/EMG after rename_channels, annotations;
 # warns about files without ECG (--line-freq also detects 50/60 Hz, --json for scripts)
-eeg4ai inspect EDF_Format/MyStudy
+neeg4speed inspect EDF_Format/MyStudy
 
 # recompute HEP (+CFAR) and every feature from the saved cleaned segments: no EDF reading,
 # staging or cleaning (seconds per patient). Use after changing HEP options or upgrading.
-eeg4ai features -o out --hep-windows 200-400,400-600 --hep-baseline=-200:-50
-eeg4ai features -o out --project MyStudy --stage N3 --no-cfar
+neeg4speed features -o out --hep-windows 200-400,400-600 --hep-baseline=-200:-50
+neeg4speed features -o out --project MyStudy --stage N3 --no-cfar
 
 # merge every run's research table: cohort/research_table_long (row per project x stage x patient)
 # and cohort/research_table_wide (row per patient, columns <stage>__<feature>)
-eeg4ai cohort -o out
+neeg4speed cohort -o out
 
 # cap CPU use on a shared server (global flag)
-eeg4ai --threads 8 run ...
+neeg4speed --threads 8 run ...
 ```
 
 ### Patient-specific CFAR (default for HEP)
@@ -112,7 +112,7 @@ on disk when you pass `--rename-upper`.
 | `--sfreq HZ`, `--unit uV\|mV\|V\|nV` | defaults for text inputs without a time column or `#` header lines (unit default µV) |
 | `--reference-channels` | exact reference channel-name rules (only the config list is EEG; only `ECG`/`EKG` is ECG) |
 | `--threads N` | cap the worker threads |
-| `--exact` | process every channel over the full recording: bit-identical to Python, slower and uses more memory. By default, EEG channels not used for staging are processed only around the selected segment (±300 s, `EEG4AI_DEFER_PAD`) |
+| `--exact` | process every channel over the full recording: bit-identical to Python, slower and uses more memory. By default, EEG channels not used for staging are processed only around the selected segment (±300 s, `NEEG4SPEED_DEFER_PAD`) |
 
 Extra commands: `convert IN OUT` (any input → `.csv`, `.vhdr`, `.parquet`), `figures -o OUT` (regenerate SVGs and `manifest.json`).
 `run`/`features` also take `--no-figures`.
@@ -154,7 +154,7 @@ out/
                                                                  peak/trough (uV, ms), pre-R RMS, SNR, corr with ECG-HEP
   features/cfar/<project>/<stage>/<pid>_cfar.parquet             per EEG channel: CFA pattern weight, cfa_r2 raw/clean;
                                                                  metadata: beats, pattern share, power, cardiac fraction
-  cohort/research_table_{long,wide}.parquet|csv                  `eeg4ai cohort`
+  cohort/research_table_{long,wide}.parquet|csv                  `neeg4speed cohort`
   features/ica/<project>/<stage>/<pid>_ica_components.parquet    ICA components: ECG score, ICLabel label + probabilities,
                                                                  excluded flag (--ica)
   figures/<project>/<stage>/<pid>_{hep,hypnogram,bandpower}.svg   per-patient figures (--no-figures to skip)
@@ -163,7 +163,7 @@ out/
   dashboard.html
 ```
 
-Recordings mode (`eeg4ai recordings`, port of `edf_cleaning.py`):
+Recordings mode (`neeg4speed recordings`, port of `edf_cleaning.py`):
 
 ```
 out/
@@ -195,15 +195,15 @@ decisions and the log lines are identical to Python. With `--exact` the cleaned 
 differ by at most 4e-15 relative. In the default segment-local mode they differ by at most about 1e-8 (HEP) and 1e-5
 (segment edge samples). See [Segment-local processing](../VALIDATION.md#segment-local-processing-default-and---exact).
 
-Reading segment metadata from Python: `pyarrow.parquet.read_metadata(path).metadata` gives `eeg4ai.sfreq`,
-`eeg4ai.ch_types`, `eeg4ai.ch_names` and the other `eeg4ai.*` keys.
+Reading segment metadata from Python: `pyarrow.parquet.read_metadata(path).metadata` gives `neeg4speed.sfreq`,
+`neeg4speed.ch_types`, `neeg4speed.ch_names` and the other `neeg4speed.*` keys.
 
 ## Performance notes
 
 * **Segment-local processing.** EEG channels that are not staging candidates are notch-filtered, band-passed and
   resampled only over the selected segment ±300 s, on the same sample grid as the full recording. This cuts
   preprocessing by about 4× on 19-channel overnight data. `--exact` turns it off.
-* **Profiling.** `EEG4AI_PROFILE=1` prints stage timings with resident and peak memory, and `EEG4AI_CLEAN_PROFILE=1`
+* **Profiling.** `NEEG4SPEED_PROFILE=1` prints stage timings with resident and peak memory, and `NEEG4SPEED_CLEAN_PROFILE=1`
   breaks the cleaning steps down further.
 
 * Channels are filtered and resampled in parallel with rayon, and staging candidates run in parallel.

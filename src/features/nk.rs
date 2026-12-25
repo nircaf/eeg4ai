@@ -251,10 +251,10 @@ pub fn butter_ba(order: usize, wn: &[f64], btype: &str) -> (Vec<f64>, Vec<f64>) 
 type Dgesv64 = unsafe extern "C" fn(*const i64, *const i64, *mut f64, *const i64, *mut i64, *mut f64, *const i64, *mut i64);
 
 /// numpy's own LAPACK `dgesv` (the `scipy_dgesv_64_` of the OpenBLAS bundled with numpy), loaded at
-/// runtime from `EEG4AI_NUMPY_OPENBLAS` (same variable as `clean::blas`). `np.linalg.solve` of the
+/// runtime from `NEEG4SPEED_NUMPY_OPENBLAS` (same variable as `clean::blas`). `np.linalg.solve` of the
 /// ill-conditioned `lfilter_zi` system of a 0.5 Hz band-pass only matches numpy bit-for-bit with it.
 static NP_DGESV: once_cell::sync::Lazy<Option<(libloading::Library, Dgesv64)>> = once_cell::sync::Lazy::new(|| {
-    let p = std::env::var_os("EEG4AI_NUMPY_OPENBLAS")?;
+    let p = std::env::var_os("NEEG4SPEED_NUMPY_OPENBLAS")?;
     unsafe {
         let lib = libloading::Library::new(p).ok()?;
         let f: libloading::Symbol<Dgesv64> = lib.get(b"scipy_dgesv_64_\0").ok()?;

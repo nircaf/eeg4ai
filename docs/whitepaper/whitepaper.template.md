@@ -1,5 +1,5 @@
 ---
-title: "eeg4ai: Python-exact EEG analysis at native speed"
+title: "nEEG4speed (native EEG for speed): Python-exact EEG analysis at native speed"
 subtitle: "A new baseline for EEG analysis by AI agents and LLM tools"
 author:
   - "Nir Cafri^1,3^"
@@ -17,15 +17,17 @@ Israel
 
 ## Abstract
 
+The name nEEG4speed stands for **n**ative **EEG** **4** (for) **speed**.
+
 EEG research runs on a mature Python stack: MNE-Python, YASA, PyPREP, AutoReject and NeuroKit2. That stack
 was built for a person at a notebook. It is not built for an AI agent that has to analyse hundreds of recordings
-unattended, report the results with their units, and be checked afterwards. **eeg4ai** re-implements that stack as one
+unattended, report the results with their units, and be checked afterwards. **nEEG4speed** re-implements that stack as one
 compiled binary. Its numerical routines (FFT, filters, resampling, robust statistics, random number generation,
 linear algebra) are ports of the Python libraries' own algorithms, so it reproduces their results value for value.
 Its outputs (Parquet and CSV tables carrying units, SVG figures and a machine-readable manifest) are designed to be
 read by both people and language models.
 
-On five sleep-EEG workloads, with both pipelines doing the same work on the same machine, eeg4ai is
+On five sleep-EEG workloads, with both pipelines doing the same work on the same machine, nEEG4speed is
 **{total_speedup}× faster end to end**. It uses **{cpu_ratio}× less CPU time** and **{mem_ratio}× less peak
 memory**. Whole-recording feature extraction is {feat_speedup}× faster. Across {values_m} million compared output
 values, the worst difference from Python is {worst_default} relative ({agree_default} agreement), and every
@@ -35,7 +37,7 @@ discrete decision is identical: sleep stages, the selected segment, bad channels
 We argue that this combination should be the new baseline for EEG analysis by AI agents and LLM-based tools:
 reference-grade numbers, deterministic outputs, no environment to manage, and results an agent can index and cite.
 
-![eeg4ai vs the Python reference: total time, CPU time and peak memory over five workloads, with the accuracy of the results.](../img/headline-light.png)
+![nEEG4speed vs the Python reference: total time, CPU time and peak memory over five workloads, with the accuracy of the results.](../img/headline-light.png)
 
 ## 1. Why EEG analysis needs a new baseline
 
@@ -68,11 +70,11 @@ An agent analysing EEG needs:
 4. **Self-describing outputs.** The agent must find the result tables, know what every column means and its unit,
    and know which subjects failed and why, without reading source code.
 
-No existing EEG toolkit is built around all four. eeg4ai is.
+No existing EEG toolkit is built around all four. nEEG4speed is.
 
 ### 1.3 Related work: Rust rewrites of Python tools
 
-eeg4ai follows a pattern that has reshaped several parts of the Python ecosystem: a performance-critical core is
+nEEG4speed follows a pattern that has reshaped several parts of the Python ecosystem: a performance-critical core is
 rewritten in Rust, its behaviour is pinned to the incumbent tool, and the result is offered as a drop-in
 replacement. Examples include:
 - **Polars**, a DataFrame library [11];
@@ -88,7 +90,7 @@ These projects benchmark their claims in a recognisable way, and we follow it:
 4. memory use.
 
 EEG analysis has not yet had such a rewrite. Its established tools (MNE-Python [1], EEGLAB [10], FieldTrip, Brainstorm) are
-written in Python or MATLAB, and the speed of their pipelines is rarely reported. eeg4ai adds one property those
+written in Python or MATLAB, and the speed of their pipelines is rarely reported. nEEG4speed adds one property those
 rewrites seldom need but science does: equivalence with the incumbent is checked value by value, not only through
 its test suite.
 
@@ -96,7 +98,7 @@ its test suite.
 
 ### 2.1 Numerical fidelity by construction
 
-eeg4ai does not approximate the Python libraries. It ports their algorithms, including the details that decide the
+nEEG4speed does not approximate the Python libraries. It ports their algorithms, including the details that decide the
 last bits of a floating-point result:
 
 - **FFT:** a line-by-line port of pocketfft, the FFT library inside NumPy and SciPy. It covers mixed-radix
@@ -129,8 +131,8 @@ checked end to end.
 | **agent docs** | `AGENTS.md` maps tasks to commands and gives the reporting rules; `llms.txt` is the short index |
 
 A typical agent session is three tool calls:
-1. `eeg4ai inspect DIR --json`
-2. `eeg4ai run DIR -o OUT --csv`
+1. `neeg4speed inspect DIR --json`
+2. `neeg4speed run DIR -o OUT --csv`
 3. read `OUT/manifest.json`, then the research table it points to (one row per subject, about 500 documented features).
 
 The agent never writes signal-processing code, so it never introduces its own bugs into the numbers.
@@ -161,13 +163,13 @@ same order, but in a cache- and SIMD-friendly layout. The results are unchanged 
 
 The sleep pipeline filters and resamples **every channel over the whole night**, but only the staging channels
 (central EEG, EOG, EMG) are used over the whole night. Every other EEG channel is used only inside the selected
-segment, typically 15–20 minutes out of several hours. By default eeg4ai processes those channels over that
+segment, typically 15–20 minutes out of several hours. By default nEEG4speed processes those channels over that
 segment plus 300 s of real data on each side:
 
 - **Filters.** The FIR filters (notch and band-pass) reach about 7 s, so inside the window they give the same values
   as the full-length path.
 - **Resampling.** MNE's FFT resampling is global in principle. Its output grid is placed by rounding
-  `ratio × pad`. For a ratio p/q, the grid's sub-sample offset depends only on the left padding modulo 2q. eeg4ai
+  `ratio × pad`. For a ratio p/q, the grid's sub-sample offset depends only on the left padding modulo 2q. nEEG4speed
   pads each window congruently and starts it on a whole second, so the window's samples fall **exactly** on the
   full-length grid.
 - **What remains.** The only remaining effect is from data more than 300 s away. It changes the cleaned signal by a
@@ -182,13 +184,13 @@ third.
 
 ### 4.1 Method
 
-`bench/benchmark.py` runs the Python reference pipeline and eeg4ai on the same recordings and machine
+`bench/benchmark.py` runs the Python reference pipeline and nEEG4speed on the same recordings and machine
 ({machine}). Each timing is the median of {repeats} runs. The Python side is the original research pipeline:
 - `HEP_parquet_generation` (YASA staging, streak selection, PyPREP + AutoReject cleaning);
 - the HEP worker (R-peaks, heartbeat-evoked potential, ECG-locked average);
 - `edf_cleaning` (whole-recording cleaning and features).
 
-eeg4ai runs the same steps, with its own additions to the pipeline turned off (`--reference-channels --skip-features`
+nEEG4speed runs the same steps, with its own additions to the pipeline turned off (`--reference-channels --skip-features`
 and no extra HEP cleaning).
 
 For each side we measure:
@@ -196,7 +198,7 @@ For each side we measure:
 - **CPU time** over the whole process tree;
 - **peak resident memory.**
 
-The Python pipeline then runs once more with every intermediate captured, and its outputs are compared with eeg4ai's
+The Python pipeline then runs once more with every intermediate captured, and its outputs are compared with nEEG4speed's
 value by value:
 - every cleaned EEG sample;
 - every HEP and ECG-HEP value;
@@ -213,15 +215,15 @@ EEG channels, 256–512 Hz, with 50 or 60 Hz line noise.
 
 ![Wall time, CPU time and peak memory per workload.](../img/speed-light.png)
 
-- **Totals.** Over all workloads eeg4ai takes {e4_total} s against Python's {py_total} s. Leaving out Python's
-  start-up (interpreter and imports), eeg4ai is still {compute_speedup}× faster.
-- **One thread.** Restricted to a single thread, eeg4ai is still {one_thread_speedup}× faster than Python.
-- **Full analysis.** With everything enabled, eeg4ai still finishes before Python finishes the reduced pipeline.
+- **Totals.** Over all workloads nEEG4speed takes {e4_total} s against Python's {py_total} s. Leaving out Python's
+  start-up (interpreter and imports), nEEG4speed is still {compute_speedup}× faster.
+- **One thread.** Restricted to a single thread, nEEG4speed is still {one_thread_speedup}× faster than Python.
+- **Full analysis.** With everything enabled, nEEG4speed still finishes before Python finishes the reduced pipeline.
   Everything means about 500 research features, HRV, brain–heart coupling, figures, the dashboard and CSV.
 - **At study scale.** Extrapolating linearly, sleep-stage processing of 1,000 overnight recordings on one 4-core
   machine drops from about {study_py_h} hours to about {study_e4_h} hours.
 
-![Accuracy: eeg4ai against Python for cleaned EEG, HEP waveforms and recording features (top); worst relative difference per output (bottom).](../img/accuracy-light.png)
+![Accuracy: nEEG4speed against Python for cleaned EEG, HEP waveforms and recording features (top); worst relative difference per output (bottom).](../img/accuracy-light.png)
 
 **Accuracy.** In the default mode, {values_m} million output values agree with Python to within {worst_default}
 relative ({agree_default}). Every discrete decision is identical: the staging electrode and stage counts, the selected
@@ -233,21 +235,21 @@ averaging.
 ### 4.3 Scaling with recording length, channels and threads
 
 `bench/scaling.py` generates recordings of 1 to 6 hours and with 6 to 19 EEG channels, and runs both pipelines on
-each, recording the time spent in every stage. eeg4ai is also run with 1 to 4 threads.
+each, recording the time spent in every stage. nEEG4speed is also run with 1 to 4 threads.
 
 ![Wall time, peak memory and speed-up against recording length (19 EEG channels, 512 Hz).](../img/scaling-light.png)
 
 {scaling_table}
 
-- **Throughput.** On the {max_h} h recording eeg4ai processes {thr_e4} hours of EEG per minute, against Python's
+- **Throughput.** On the {max_h} h recording nEEG4speed processes {thr_e4} hours of EEG per minute, against Python's
   {thr_py}. That is {sp_max_h}× faster, with {mem_max_h}× less peak memory.
 - **How the cost grows.** Both pipelines have a whole-night part (reading, filtering, resampling, staging), which grows
   linearly with length, and a segment part (cleaning, HEP), which does not, because the segment is capped at 20
-  minutes. Python's whole-night part grows by {py_slope} s per recorded hour and eeg4ai's by {e4_slope} s.
-- **Memory.** Python's peak memory grows by {py_mem_slope} GiB per recorded hour and eeg4ai's by {e4_mem_slope} GiB.
-  A 6-hour recording needs {py_mem_6} GiB in Python and {e4_mem_6} GiB in eeg4ai.
+  minutes. Python's whole-night part grows by {py_slope} s per recorded hour and nEEG4speed's by {e4_slope} s.
+- **Memory.** Python's peak memory grows by {py_mem_slope} GiB per recorded hour and nEEG4speed's by {e4_mem_slope} GiB.
+  A 6-hour recording needs {py_mem_6} GiB in Python and {e4_mem_6} GiB in nEEG4speed.
 
-![Where the time goes: per-stage time on the longest recording, Python against eeg4ai.](../img/stages-light.png)
+![Where the time goes: per-stage time on the longest recording, Python against nEEG4speed.](../img/stages-light.png)
 
 **Per stage.** Every stage is faster, from {stage_min}× to {stage_max}×:
 
@@ -259,19 +261,19 @@ segment-local processing (Section 3.3). Cleaning and HEP are exact ports of the 
 
 ![Thread scaling on the 4 h recording (left) and channel-count scaling on a 2 h recording (right).](../img/threads-light.png)
 
-- **Threads.** On 4 threads eeg4ai is {thr4}× faster than on one; with `--exact` the gain is {thr4_exact}×. Even on
+- **Threads.** On 4 threads nEEG4speed is {thr4}× faster than on one; with `--exact` the gain is {thr4_exact}×. Even on
   one thread it is {one_thread_max_h}× faster than Python on the {max_h} h recording, so the gains are not only
   parallelism.
 - **Channels.** Going from {ch_lo} to {ch_hi} EEG channels on a 2 h recording costs Python {ch_py_delta} s more and
-  eeg4ai {ch_e4_delta} s more.
+  nEEG4speed {ch_e4_delta} s more.
 
 ## 5. A baseline for agent-driven EEG analysis
 
-We propose eeg4ai as **the new baseline for EEG analysis performed by AI agents and LLM tools**. Three properties
+We propose nEEG4speed as **the new baseline for EEG analysis performed by AI agents and LLM tools**. Three properties
 make that case:
 
 - **Reference-grade.** Its numbers are the established Python stack's numbers. A result produced by an agent with
-  eeg4ai can be defended with the same citations as a hand-written MNE/YASA/PyPREP/AutoReject analysis, and checked
+  nEEG4speed can be defended with the same citations as a hand-written MNE/YASA/PyPREP/AutoReject analysis, and checked
   bit for bit with `--exact`.
 - **Operable.** One static binary, with no environment, model download or notebook. Its JSON inspection, manifest,
   per-subject status and unit metadata are designed for a model to read, so an agent can run a cohort analysis in a
@@ -280,7 +282,7 @@ make that case:
   depend on costs minutes instead of hours. The same efficiency makes routine reanalysis of whole cohorts affordable
   on a laptop.
 
-We invite tool builders to expose eeg4ai to their agents. We invite EEG researchers to use eeg4ai's outputs as the
+We invite tool builders to expose nEEG4speed to their agents. We invite EEG researchers to use nEEG4speed's outputs as the
 common format against which agent-generated analyses are compared. When an agent reports an EEG result, the question
 "would the reference pipeline have produced the same number?" should have a checkable answer.
 
@@ -293,11 +295,11 @@ common format against which agent-generated analyses are compared. When an agent
   NeuroKit2 0.3). Changes in those packages are not followed automatically.
 - Segment-local processing applies at 256·2ᵏ Hz. Other rates use the exact path and get the smaller gain.
 - The Python reference pipeline used for the head-to-head benchmark is research code that is not distributed with
-  eeg4ai. The comparison scripts are, and they run against any copy of it.
+  nEEG4speed. The comparison scripts are, and they run against any copy of it.
 
 ## 7. Availability
 
-eeg4ai is open source under MIT or Apache-2.0 at <https://github.com/nircaf/eeg4ai>. The benchmark, its raw
+nEEG4speed is open source under MIT or Apache-2.0 at <https://github.com/nircaf/nEEG4speed>. The benchmark, its raw
 results and the scripts that produced every figure in this paper are in `bench/` and `docs/`.
 
 ## References
